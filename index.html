@@ -1,0 +1,1752 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Pipeline</title>
+
+  <!-- PWA Meta Tags -->
+  <meta name="theme-color" content="#0f172a">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Pipeline">
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              dark: '#0f172a',
+              card: '#1e293b',
+              accent: '#2563eb',
+              purple: '#6d3fd1',
+              purpleDark: '#5a2fb8',
+              wa: '#22c55e',
+              call: '#2f6fed'
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Dynamic Web App Manifest via Data URL -->
+  <link rel="manifest" id="manifestPlaceholder">
+  <script>
+    const manifest = {
+      "name": "Pipeline",
+      "short_name": "Pipeline",
+      "start_url": "./",
+      "display": "standalone",
+      "background_color": "#0f172a",
+      "theme_color": "#0f172a",
+      "icons": [
+        {
+          "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect width='512' height='512' rx='112' fill='%230f172a'/><text x='50%' y='55%' dominant-baseline='middle' text-anchor='middle' font-size='260' font-weight='800' fill='%233b82f6' font-family='sans-serif'>P</text></svg>",
+          "sizes": "512x512",
+          "type": "image/svg+xml",
+          "purpose": "any maskable"
+        }
+      ]
+    };
+    const stringManifest = JSON.stringify(manifest);
+    const blob = new Blob([stringManifest], { type: 'application/json' });
+    const manifestURL = URL.createObjectURL(blob);
+    document.getElementById('manifestPlaceholder').setAttribute('href', manifestURL);
+  </script>
+
+  <!-- Plus Jakarta Sans Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- SheetJS CDN for Native Excel (.xlsx) Export -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    #netlify-toolbar, [data-netlify-deploy-id] {
+      display: none !important;
+    }
+    .bottom-sheet {
+      transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .backdrop {
+      transition: opacity 0.3s ease, visibility 0.3s ease;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen pb-24 md:pb-0 antialiased selection:bg-blue-600 selection:text-white">
+
+  <!-- AUTH ACCESS CODE OVERLAY -->
+  <div id="authOverlay" class="fixed inset-0 bg-slate-950/95 backdrop-blur-sm z-[9999] flex items-center justify-center p-5">
+    <div class="bg-white p-8 rounded-2xl w-full max-w-sm text-center shadow-2xl border border-slate-100">
+      <div class="w-12 h-12 rounded-2xl bg-blue-600 text-white font-black text-xl flex items-center justify-center mx-auto mb-3 shadow-md shadow-blue-600/20">P</div>
+      <h2 class="text-2xl font-black text-slate-900 tracking-tight mb-1">Pipeline</h2>
+      <p class="text-xs text-slate-500 mb-6">Enter your access code to open your workspace</p>
+      <input type="password" id="accessCodeInput" placeholder="••••" maxlength="10" class="w-full h-12 text-center text-xl tracking-[0.25em] mb-4 border border-slate-300 rounded-xl outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15 transition">
+      <button onclick="verifyAccessCode()" class="w-full h-11 bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-bold rounded-xl text-sm transition cursor-pointer shadow-sm">Unlock Pipeline</button>
+      <div id="authError" class="text-red-600 text-xs mt-3 hidden font-semibold">Invalid access code. Try again.</div>
+    </div>
+  </div>
+
+  <div class="min-h-screen flex flex-col md:flex-row">
+
+    <!-- Desktop Left Sidebar -->
+    <aside class="hidden md:flex md:w-64 bg-slate-900 text-slate-50 flex-col fixed inset-y-0 left-0 z-40 border-r border-slate-800">
+      <div class="p-6 flex items-center justify-between border-b border-slate-800">
+        <div class="flex items-center gap-2.5">
+          <span class="w-8 h-8 rounded-lg bg-blue-600 text-white font-black text-sm flex items-center justify-center">P</span>
+          <h2 class="text-lg font-black text-white tracking-tight">Pipeline</h2>
+        </div>
+        <span id="connectionStatusDesktop" class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-amber-500 text-slate-900">Connecting...</span>
+      </div>
+
+      <nav class="p-4 flex flex-col gap-1.5 flex-1">
+        <button id="sideLeads" onclick="switchTab('leads')" class="side-item active flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold text-white bg-slate-800 transition cursor-pointer text-left w-full">
+          <span>📋</span> Leads Directory
+        </button>
+        <button id="sideClients" onclick="switchTab('clients')" class="side-item flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold text-slate-400 hover:bg-slate-800 hover:text-white transition cursor-pointer text-left w-full">
+          <span>👥</span> Clients Directory
+        </button>
+        <button id="sideExpenses" onclick="switchTab('expenses')" class="side-item flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold text-slate-400 hover:bg-slate-800 hover:text-white transition cursor-pointer text-left w-full">
+          <span>💸</span> Expenses
+        </button>
+        <button id="sideNotes" onclick="switchTab('notes')" class="side-item flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold text-slate-400 hover:bg-slate-800 hover:text-white transition cursor-pointer text-left w-full">
+          <span>📝</span> Notes
+        </button>
+        <button id="sideSettings" onclick="switchTab('settings')" class="side-item flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold text-slate-400 hover:bg-slate-800 hover:text-white transition cursor-pointer text-left w-full">
+          <span>⚙️</span> Company Settings
+        </button>
+        <button id="sideUsage" onclick="switchTab('usage')" class="side-item flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold text-slate-400 hover:bg-slate-800 hover:text-white transition cursor-pointer text-left w-full">
+          <span>⚡</span> Usage Analytics
+        </button>
+      </nav>
+
+      <div class="p-5 border-t border-slate-800 flex flex-col gap-2">
+        <button onclick="downloadExcel()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer">📊 Export Excel</button>
+        <button onclick="logoutAccess()" class="w-full bg-slate-800 hover:bg-slate-700 text-slate-100 py-2 rounded-xl text-xs font-semibold transition cursor-pointer">🔒 Lock Pipeline</button>
+      </div>
+    </aside>
+
+    <!-- Mobile Top Navigation Header Bar -->
+    <header class="md:hidden bg-slate-900/95 backdrop-blur-md text-white px-4 py-3 border-b border-slate-800 sticky top-0 z-30 shadow-sm">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-8 h-8 rounded-xl bg-blue-600 text-white font-black text-sm flex items-center justify-center shrink-0">P</div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <h2 class="text-sm font-black text-white tracking-tight truncate" id="mobileHeaderTitle">Pipeline</h2>
+              <span id="connectionStatusMobile" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500 text-slate-900 shrink-0">Connecting...</span>
+            </div>
+            <p class="text-[11px] text-slate-400 truncate" id="mobileHeaderSubtitle">Leads Directory</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="openMobileFilterBtn" onclick="openFilterDrawer()" class="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-100 bg-slate-800 hover:bg-slate-700 active:scale-95 rounded-xl transition border border-slate-700 cursor-pointer">
+            <svg class="w-3.5 h-3.5 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"></path></svg>
+            <span>Filter</span>
+            <span id="mobileFilterBadge" class="hidden w-2 h-2 rounded-full bg-blue-400"></span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="flex-1 md:ml-64 p-4 md:p-10 max-w-7xl w-full">
+      <div class="hidden md:flex items-center justify-between mb-6">
+        <h1 id="desktopViewTitle" class="text-2xl font-extrabold text-slate-900 tracking-tight">Leads Directory</h1>
+      </div>
+
+      <!-- Expense Summary Card -->
+      <div id="expenseSummaryCard" class="hidden bg-gradient-to-r from-slate-900 to-slate-800 text-white rounded-2xl p-5 md:p-6 mb-5 shadow-lg border border-slate-700 justify-between items-center">
+        <div>
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Total Expenses (Selected Range)</div>
+          <div class="text-2xl md:text-3xl font-black text-sky-400" id="totalExpenseAmount">₹ 0.00</div>
+        </div>
+        <div class="text-right text-xs text-slate-300 font-semibold">
+          <div id="expenseCountText">0 Expenses</div>
+          <div id="expenseDateRangeText" class="text-[11px] opacity-80">All Time</div>
+        </div>
+      </div>
+
+      <!-- Add Record Form Drawer -->
+      <div class="bg-white rounded-2xl p-4 md:p-5 border border-slate-200/90 mb-5 shadow-sm" id="formCardModule">
+        <div class="flex justify-between items-center cursor-pointer select-none" onclick="toggleForm()">
+          <div>
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500" id="formCardTitle">New Lead Entry</h3>
+            <p class="text-[11px] text-slate-400 mt-0.5 md:hidden">Tap to add a lead into Pipeline</p>
+          </div>
+          <button type="button" class="bg-blue-600 hover:bg-blue-700 active:scale-95 text-white px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer shadow-sm" id="toggleBtn">+ Add Lead</button>
+        </div>
+
+        <div class="hidden mt-4 pt-4 border-t border-slate-100" id="formDrawer">
+          <form id="entryForm" onsubmit="handleFormSubmit(event)">
+            <input type="hidden" id="editRecordId" value="">
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+
+              <!-- Lead & Client Fields -->
+              <div id="leadClientFormContainer" class="contents">
+                <div class="flex flex-col gap-1">
+                  <label class="text-[10px] font-bold text-slate-500 uppercase">Client / Lead Name</label>
+                  <input type="text" id="name" placeholder="e.g. Rahul Menon" class="w-full h-11 px-3.5 border border-slate-200 rounded-xl text-sm bg-slate-50 focus:bg-white focus:border-blue-600 outline-none transition">
+                </div>
+
+                <!-- Phone with Auto-Populated Country Code -->
+                <div class="flex flex-col gap-1">
+                  <label class="text-[10px] font-bold text-slate-500 uppercase">Phone Number (Country Code Auto-Filled)</label>
+                  <div class="flex gap-2">
+                    <select id="countryCode" onchange="applyCountryCodeToPhone()" aria-label="Country Code" class="w-28 h-11 px-2.5 border border-slate-200 rounded-xl text-xs font-bold bg-slate-100 text-slate-800 focus:bg-white focus:border-blue-600 outline-none transition shrink-0">
+                      <option value="+91" selected>🇮🇳 +91</option>
+                      <option value="+968">🇴🇲 +968</option>
+                      <option value="+971">🇦🇪 +971</option>
+                      <option value="+966">🇸🇦 +966</option>
+                      <option value="+974">🇶🇦 +974</option>
+                      <option value="+973">🇧🇭 +973</option>
+                      <option value="+965">🇰🇼 +965</option>
+                      <option value="+1">🇺🇸 +1</option>
+                      <option value="+44">🇬🇧 +44</option>
+                    </select>
+                    <input type="tel" id="phone" placeholder="+91 9876543210" class="w-full h-11 px-3.5 border border-slate-200 rounded-xl text-sm bg-slate-50 focus:bg-white focus:border-blue-600 outline-none transition">
+                  </div>
+                </div>
+              </div>
+
+              <!-- Lead Specific Fields -->
+              <div id="leadFieldsContainer" class="contents">
+                <!-- Business Type Dropdown + Inline Create Option -->
+                <div class="flex flex-col gap-1">
+                  <div class="flex items-center justify-between">
+                    <label class="text-[10px] font-bold text-slate-500 uppercase">Business Type</label>
+                    <button type="button" onclick="toggleNewBusinessTypeBox()" class="text-[11px] font-bold text-blue-600 hover:text-blue-800 cursor-pointer">+ New Type</button>
+                  </div>
+                  <select id="businessType" class="w-full h-11 px-3 border border-slate-200 rounded-xl text-sm bg-slate-50 focus:bg-white focus:border-blue-600 outline-none transition font-medium text-slate-800">
+                    <option value="">Select Business Type...</option>
+                  </select>
+
+                  <!-- Inline Quick-Create Business Type Box -->
+                  <div id="newBusinessTypeInlineBox" class="hidden mt-1.5 flex gap-1.5">
+                    <input type="text" id="newBusinessTypeInlineInput" placeholder="e.g. Pharmacy, Salon, Hardware..." class="w-full h-10 px-3 border border-blue-300 rounded-xl text-xs bg-blue-50/40 focus:bg-white focus:border-blue-600 outline-none transition">
+                    <button type="button" onclick="createBusinessTypeFromInline()" class="h-10 px-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold shrink-0 cursor-pointer transition">Add</button>
+                  </div>
+                </div>
+
+                <!-- Service Category Dropdown + Inline Create Option -->
+                <div class="flex flex-col gap-1">
+                  <div class="flex items-center justify-between">
+                    <label class="text-[10px] font-bold text-slate-500 uppercase">Service Category</label>
+                    <button type="button" onclick="toggleNewCategoryBox()" class="text-[11px] font-bold text-blue-600 hover:text-blue-800 cursor-pointer">+ New Category</button>
+                  </div>
+                  <select id="serviceCategory" class="w-full h-11 px-3 border border-slate-200 rounded-xl text-sm bg-slate-50 focus:bg-white focus:border-blue-600 outline-none transition font-medium text-slate-800">
+                    <option value="">Select Service Category...</option>
+                  </select>
+
+                  <!-- Inline Quick-Create Service Category Box -->
+                  <div id="newCategoryInlineBox" class="hidden mt-1.5 flex gap-1.5">
+                    <input type="text" id="newCategoryInlineInput" placeholder="New category name (e.g. POS)..." class="w-full h-10 px-3 border border-blue-300 rounded-xl text-xs bg-blue-50/40 focus:bg-white focus:border-blue-600 outline-none transition">
+                    <button type="button" onclick="createServiceCategoryFromInline()" class="h-10 px-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold shrink-0 cursor-pointer transition">Add</button>
+                  </div>
+                </div>
+
+                <!-- Optional Client City / Area -->
+                <div class="flex flex-col gap-1">
+                  <label class="text-[10px] font-bold text-slate-500 uppercase">Client City / Area (Optional)</label>
+                  <input type="text" id="cityArea" placeholder="e.g. Tirur, Kochi, Muscat" class="w-full h-11 px-3.5 border border-slate-200 rounded-xl text-sm bg-slate-50 focus:bg-white focus:border-blue-600 outline-none transition">
+                </div>
+
+                <!-- Google Maps Location (Auto-Detect GPS or Paste URL) -->
+                <div class="flex flex-col gap-1 md:col-span-2 lg:col-span-1">
+                  <div class="flex items-center justify-between">
+                    <label class="text-[10px] font-bold text-slate-500 uppercase">Google Maps Location (Optional)</label>
+                    <button type="button" id="detectLocationBtn" onclick="detectCurrentLocation()" class="text-[11px] font-bold text-blue-600 hover:text-blue-800 flex items-center gap-1 cursor-pointer">
+                      <span>📍 Auto-Detect GPS</span>
+                    </button>
+                  </div>
+                  <div class="flex gap-1.5">
+                    <input type="url" id="mapLocation" placeholder="Paste Google Maps URL or auto-detect" class="w-full h-11 px-3.5 border border-slate-200 rounded-xl text-sm bg-slate-50 focus:bg-white focus:border-blue-600 outline-none transition">
+                    <button type="button" onclick="previewMapUrl()" title="Open Location" class="h-11 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold shrink-0 cursor-pointer transition">Test</button>
+                  </div>
+                  <span id="locationStatusMsg" class="text-[10px] text-slate-400">Paste a Google Maps link or tap Auto-Detect GPS.</span>
+                </div>
+
+                <div class="flex flex-col gap-1">
+                  <label class="text-[10px] font-bold text-slate-500 uppercase">Email (Optional)</label>
+                  <input type="email" id="email" placeholder="client@example.com" class="w-full h-11 px-3.5 border border-slate-200 rounded-xl text-sm bg-slate-50 focus:bg-white focus:border-blue-600 outline-none transition">
+                </div>
+
+                <div class="flex flex-col gap-1">
+                  <label class="text-[10px] font-bold text-slate-500 uppercase">Lead Source</label>
+                  <input type="text" id="source" placeholder="e.g. Meta Ads, Referral, Call" class="w-full h-11 px-3.5 border border-slate-200 rounded-xl text-sm bg-slate-50 focus:bg-white focus:border-blue-600 outline-none transition">
+                </div>
+
+                <div class="flex flex-col gap-1">
+                  <label class="text-[10px] font-bold text-slate-500 uppercase">Assigned To</label>
+                  <select id="assignedTo" class="w-full h-11 px-3 border border-slate-200 rounded-xl text-sm bg-slate-50 focus:bg-white focus:border-blue-600 outline-none transition">
+                    <option value="">Assign To: Unassigned</option>
+                    <option value="John Doe">John Doe</option>
+                    <option value="Jane Smith">Jane Smith</option>
+                    <option value="Alex Johnson">Alex Johnson</option>
+                    <option value="Sarah Williams">Sarah Williams</option>
+                    <option value="Mike Brown">Mike Brown</option>
+                  </select>
+                </div>
+
+                <div class="flex flex-col gap-1">
+                  <label class="text-[10px] font-bold text-slate-500 uppercase">Pipeline Stage</label>
+                  <select id="status" class="w-full h-11 px-3 border border-slate-200 rounded-xl text-sm bg-slate-50 focus:bg-white focus:border-blue-600 outline-none transition">
+                    <option value="Connected">Status: Connected</option>
+                    <option value="Demo Completed">Status: Demo Completed</option>
+                    <option value="Quotation Sent">Status: Quotation Sent</option>
+                    <option value="Confirmed" selected>Status: Confirmed</option>
+                    <option value="Completed">Status: Completed</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Client Specific Fields -->
+              <div id="clientFieldsContainer" class="hidden contents">
+                <input type="text" id="service" placeholder="Service / Product Name (e.g. ERP, EduBridger)" class="w-full h-11 px-3.5 border border-slate-200 rounded-xl text-sm bg-slate-50 focus:bg-white focus:border-blue-600 outline-none transition">
+                <input type="text" id="gstid" placeholder="Client GSTIN / Tax ID (Optional)" class="w-full h-11 px-3.5 border border-slate-200 rounded-xl text-sm bg-slate-50 focus:bg-white focus:border-blue-600 outline-none transition">
+                <textarea id="address" placeholder="Client Full Address (Optional)" rows="2" class="w-full p-3 border border-slate-200 rounded-xl text-sm bg-slate-50 focus:bg-white focus:border-blue-600 outline-none transition resize-y"></textarea>
+                <input type="text" id="notes" placeholder="Notes / Website URL / References (Optional)" class="w-full h-11 px-3.5 border border-slate-200 rounded-xl text-sm bg-slate-50 focus:bg-white focus:border-blue-600 outline-none transition">
+                <div class="flex flex-col gap-1">
+                  <label class="text-[10px] font-bold text-slate-500 uppercase">Service Started Date</label>
+                  <input type="date" id="startDateClient" class="w-full h-11 px-3 border border-slate-200 rounded-xl text-sm bg-slate-50 focus:bg-white focus:border-blue-600 outline-none transition">
+                </div>
+              </div>
+
+              <!-- Expense Specific Fields -->
+              <div id="expenseFieldsContainer" class="hidden col-span-full">
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
+                  <div class="flex flex-col gap-1">
+                    <label class="text-[10px] font-bold text-slate-500 uppercase">Expense Date</label>
+                    <input type="date" id="expenseDateInput" class="w-full h-11 px-3 border border-slate-200 rounded-xl text-sm bg-slate-50 focus:bg-white focus:border-blue-600 outline-none transition">
+                  </div>
+                  <div class="flex flex-col gap-1">
+                    <label class="text-[10px] font-bold text-slate-500 uppercase">Expense Name / Category</label>
+                    <input type="text" id="expenseNameInput" placeholder="e.g. Office Rent, Software License" class="w-full h-11 px-3.5 border border-slate-200 rounded-xl text-sm bg-slate-50 focus:bg-white focus:border-blue-600 outline-none transition">
+                  </div>
+                  <div class="flex flex-col gap-1">
+                    <label class="text-[10px] font-bold text-slate-500 uppercase">Amount (₹)</label>
+                    <input type="number" step="0.01" id="expenseAmountInput" placeholder="0.00" class="w-full h-11 px-3.5 border border-slate-200 rounded-xl text-sm bg-slate-50 focus:bg-white focus:border-blue-600 outline-none transition">
+                  </div>
+                  <div class="flex flex-col gap-1">
+                    <label class="text-[10px] font-bold text-slate-500 uppercase">Attach Reference Link/Note</label>
+                    <input type="text" id="expenseRefInput" placeholder="Invoice # or Note URL" class="w-full h-11 px-3.5 border border-slate-200 rounded-xl text-sm bg-slate-50 focus:bg-white focus:border-blue-600 outline-none transition">
+                  </div>
+                </div>
+              </div>
+
+              <!-- Notes Specific Fields -->
+              <div id="notesFieldsContainer" class="hidden col-span-full">
+                <div class="flex flex-col gap-1 mb-3">
+                  <label class="text-[10px] font-bold text-slate-500 uppercase">Note Heading</label>
+                  <input type="text" id="noteTitleInput" placeholder="Heading / Subject" class="w-full h-11 px-3.5 border border-slate-200 rounded-xl text-sm bg-slate-50 focus:bg-white focus:border-blue-600 outline-none transition">
+                </div>
+                <div class="flex flex-col gap-1 mb-3">
+                  <label class="text-[10px] font-bold text-slate-500 uppercase">Note Description</label>
+                  <textarea id="noteDescInput" placeholder="Detailed note content, key points, URLs, or reminders..." rows="4" class="w-full p-3 border border-slate-200 rounded-xl text-sm bg-slate-50 focus:bg-white focus:border-blue-600 outline-none transition resize-y"></textarea>
+                </div>
+              </div>
+
+              <button type="submit" class="col-span-full h-11 bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-bold rounded-xl text-sm transition mt-2 cursor-pointer shadow-sm" id="saveBtnText">Save Lead</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- Controls (Search + Desktop Inline Filter) -->
+      <div id="directoryControls">
+        <div class="flex flex-col lg:flex-row gap-3 items-end mb-5">
+          <div class="relative flex-1 w-full">
+            <input type="text" id="searchInput" placeholder="Search name, phone, business type, city, or service..." oninput="renderCurrentView()" class="w-full h-11 pl-10 pr-4 border border-slate-200 rounded-xl text-sm bg-white focus:border-blue-600 outline-none transition shadow-2xs">
+            <svg class="w-4 h-4 absolute left-3.5 top-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+          </div>
+
+          <div class="hidden md:flex flex-wrap gap-2 w-full lg:w-auto items-end">
+            <!-- Desktop Business Type Filter -->
+            <div id="desktopBusinessTypeFilterContainer" class="w-40">
+              <label class="text-[10px] font-bold text-slate-500 uppercase block mb-1">BUSINESS TYPE</label>
+              <select id="desktopBusinessTypeFilter" onchange="renderCurrentView()" class="w-full h-10 px-2.5 border border-slate-200 rounded-xl text-xs bg-white text-slate-700 outline-none">
+                <option value="all">All Types</option>
+                <option value="Not Assigned">Not Assigned</option>
+              </select>
+            </div>
+
+            <!-- Desktop Service Category Filter -->
+            <div id="desktopServiceFilterContainer" class="w-40">
+              <label class="text-[10px] font-bold text-slate-500 uppercase block mb-1">SERVICE TYPE</label>
+              <select id="desktopServiceFilter" onchange="renderCurrentView()" class="w-full h-10 px-2.5 border border-slate-200 rounded-xl text-xs bg-white text-slate-700 outline-none">
+                <option value="all">All Services</option>
+                <option value="Not Assigned">Not Assigned</option>
+              </select>
+            </div>
+
+            <!-- Desktop Assignee Filter -->
+            <div id="desktopAssigneeFilterContainer" class="w-36">
+              <label class="text-[10px] font-bold text-slate-500 uppercase block mb-1">ASSIGNED TO</label>
+              <select id="desktopAssigneeFilter" onchange="renderCurrentView()" class="w-full h-10 px-2.5 border border-slate-200 rounded-xl text-xs bg-white text-slate-700 outline-none">
+                <option value="all">All Persons</option>
+                <option value="Unassigned">Unassigned</option>
+                <option value="John Doe">John Doe</option>
+                <option value="Jane Smith">Jane Smith</option>
+                <option value="Alex Johnson">Alex Johnson</option>
+                <option value="Sarah Williams">Sarah Williams</option>
+                <option value="Mike Brown">Mike Brown</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="text-[10px] font-bold text-slate-500 uppercase block mb-1">FROM</label>
+              <input type="date" id="startDate" onchange="renderCurrentView()" class="w-full h-10 px-2.5 border border-slate-200 rounded-xl text-xs bg-white">
+            </div>
+            <div>
+              <label class="text-[10px] font-bold text-slate-500 uppercase block mb-1">TO</label>
+              <input type="date" id="endDate" onchange="renderCurrentView()" class="w-full h-10 px-2.5 border border-slate-200 rounded-xl text-xs bg-white">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="cardsContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+
+      <!-- Company Settings, Business Types & Service Categories Manager -->
+      <div id="settingsContainer" class="space-y-5 hidden">
+        <!-- Business Types Manager Card -->
+        <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+            <div>
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Business Types</h3>
+              <p class="text-xs text-slate-400 mt-0.5">Create or manage customer business types (Retail, Mobile Shop, Restaurant, etc.).</p>
+            </div>
+          </div>
+
+          <form onsubmit="addBusinessTypeFromSettings(event)" class="flex gap-2 mb-4">
+            <input type="text" id="settingsNewBusinessTypeInput" placeholder="Enter new business type (e.g. Pharmacy, Textiles, Hardware)..." class="flex-1 h-11 px-3.5 border border-slate-200 rounded-xl text-sm bg-slate-50 focus:bg-white focus:border-blue-600 outline-none transition">
+            <button type="submit" class="h-11 px-5 bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-bold rounded-xl text-xs transition cursor-pointer shrink-0">+ Add Type</button>
+          </form>
+
+          <div id="businessTypesList" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <!-- Service Categories Manager Card -->
+        <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+            <div>
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Service Categories</h3>
+              <p class="text-xs text-slate-400 mt-0.5">Create or manage service categories shown when adding leads and filtering.</p>
+            </div>
+          </div>
+
+          <form onsubmit="addServiceCategoryFromSettings(event)" class="flex gap-2 mb-4">
+            <input type="text" id="settingsNewCategoryInput" placeholder="Enter new service category (e.g. POS, Website, Cloud)..." class="flex-1 h-11 px-3.5 border border-slate-200 rounded-xl text-sm bg-slate-50 focus:bg-white focus:border-blue-600 outline-none transition">
+            <button type="submit" class="h-11 px-5 bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-bold rounded-xl text-xs transition cursor-pointer shrink-0">+ Add Category</button>
+          </form>
+
+          <div id="serviceCategoriesList" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <!-- Company Profile Card -->
+        <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-4">Company Profile & Default Invoice Settings</h3>
+          <form id="settingsForm" onsubmit="saveSettings(event)">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div class="flex flex-col gap-1">
+                <label class="text-[10px] font-bold text-slate-500 uppercase">Company Name</label>
+                <input type="text" id="setCompanyName" required class="w-full h-10 px-3.5 border border-slate-200 rounded-xl text-sm bg-slate-50">
+              </div>
+              <div class="flex flex-col gap-1">
+                <label class="text-[10px] font-bold text-slate-500 uppercase">GSTIN / Tax ID</label>
+                <input type="text" id="setGst" class="w-full h-10 px-3.5 border border-slate-200 rounded-xl text-sm bg-slate-50">
+              </div>
+              <div class="flex flex-col gap-1">
+                <label class="text-[10px] font-bold text-slate-500 uppercase">Phone Number</label>
+                <input type="text" id="setPhone" class="w-full h-10 px-3.5 border border-slate-200 rounded-xl text-sm bg-slate-50">
+              </div>
+              <div class="flex flex-col gap-1">
+                <label class="text-[10px] font-bold text-slate-500 uppercase">Email Address</label>
+                <input type="email" id="setEmail" class="w-full h-10 px-3.5 border border-slate-200 rounded-xl text-sm bg-slate-50">
+              </div>
+              <div class="flex flex-col gap-1">
+                <label class="text-[10px] font-bold text-slate-500 uppercase">Website Domain</label>
+                <input type="text" id="setWebsite" class="w-full h-10 px-3.5 border border-slate-200 rounded-xl text-sm bg-slate-50">
+              </div>
+              <div class="flex flex-col gap-1 md:col-span-2">
+                <label class="text-[10px] font-bold text-slate-500 uppercase">Company Address</label>
+                <input type="text" id="setAddress" class="w-full h-10 px-3.5 border border-slate-200 rounded-xl text-sm bg-slate-50">
+              </div>
+              <div class="flex flex-col gap-1">
+                <label class="text-[10px] font-bold text-slate-500 uppercase">Bank Name</label>
+                <input type="text" id="setBankName" class="w-full h-10 px-3.5 border border-slate-200 rounded-xl text-sm bg-slate-50">
+              </div>
+              <div class="flex flex-col gap-1">
+                <label class="text-[10px] font-bold text-slate-500 uppercase">Account Name</label>
+                <input type="text" id="setAccountName" class="w-full h-10 px-3.5 border border-slate-200 rounded-xl text-sm bg-slate-50">
+              </div>
+              <div class="flex flex-col gap-1">
+                <label class="text-[10px] font-bold text-slate-500 uppercase">Account Number</label>
+                <input type="text" id="setAccountNo" class="w-full h-10 px-3.5 border border-slate-200 rounded-xl text-sm bg-slate-50">
+              </div>
+              <div class="flex flex-col gap-1">
+                <label class="text-[10px] font-bold text-slate-500 uppercase">IFSC Code</label>
+                <input type="text" id="setIfsc" class="w-full h-10 px-3.5 border border-slate-200 rounded-xl text-sm bg-slate-50">
+              </div>
+              <div class="flex flex-col gap-1">
+                <label class="text-[10px] font-bold text-slate-500 uppercase">UPI ID</label>
+                <input type="text" id="setUpiId" class="w-full h-10 px-3.5 border border-slate-200 rounded-xl text-sm bg-slate-50">
+              </div>
+              <button type="submit" class="md:col-span-2 h-11 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl text-sm transition mt-2 cursor-pointer">Save Company Settings</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- Usage Tracker -->
+      <div id="usageTrackerContainer" class="hidden space-y-5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-2xs">
+            <div class="text-[11px] font-bold uppercase text-slate-500 mb-1">Session Reads</div>
+            <div class="text-2xl font-black text-slate-900" id="sessionReads">0</div>
+            <span class="text-[10px] text-slate-500">Daily Limit: 50,000</span>
+            <div class="w-full bg-slate-200 rounded-full h-2 mt-2 overflow-hidden"><div class="bg-blue-600 h-full transition-all duration-300" id="readsProgress"></div></div>
+          </div>
+
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-2xs">
+            <div class="text-[11px] font-bold uppercase text-slate-500 mb-1">Session Writes</div>
+            <div class="text-2xl font-black text-slate-900" id="sessionWrites">0</div>
+            <span class="text-[10px] text-slate-500">Daily Limit: 20,000</span>
+            <div class="w-full bg-slate-200 rounded-full h-2 mt-2 overflow-hidden"><div class="bg-blue-600 h-full transition-all duration-300" id="writesProgress"></div></div>
+          </div>
+
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-2xs">
+            <div class="text-[11px] font-bold uppercase text-slate-500 mb-1">Total Records</div>
+            <div class="text-2xl font-black text-slate-900" id="totalRecordCount">0</div>
+            <span class="text-[10px] text-slate-500 block truncate" id="recordBreakdown">0 Leads / 0 Clients / 0 Expenses / 0 Notes</span>
+          </div>
+
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-2xs">
+            <div class="text-[11px] font-bold uppercase text-slate-500 mb-1">Est. Database Storage</div>
+            <div class="text-2xl font-black text-slate-900" id="estimatedSize">0 KB</div>
+            <span class="text-[10px] text-slate-500">Free Tier Limit: 1,000 MB</span>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- MOBILE FILTER BOTTOM SHEET DRAWER & BACKDROP -->
+  <div id="filterBackdrop" onclick="closeFilterDrawer()" class="backdrop fixed inset-0 bg-slate-900/60 opacity-0 invisible z-50"></div>
+  <div id="filterBottomSheet" class="bottom-sheet fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-white rounded-t-3xl p-5 translate-y-full z-50 max-h-[85vh] overflow-y-auto shadow-2xl border-t border-slate-200">
+    <div class="w-10 h-1 bg-slate-300 rounded-full mx-auto mb-4 cursor-pointer" onclick="closeFilterDrawer()"></div>
+
+    <div class="flex items-center justify-between mb-4 pb-2 border-b border-slate-100">
+      <h3 class="text-sm font-bold text-slate-900">Filter & Sort Records</h3>
+      <button type="button" onclick="resetMobileFilters()" class="text-xs font-semibold text-blue-600 hover:text-blue-800">Reset All</button>
+    </div>
+
+    <form id="mobileFilterForm" onsubmit="applyMobileFilters(event)" class="space-y-4">
+      <!-- Business Type Filter (Leads tab) -->
+      <div id="businessTypeFilterGroup">
+        <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2">Filter by Business Type</label>
+        <select id="drawerBusinessType" class="w-full px-3 py-2.5 text-xs border border-slate-200 rounded-xl text-slate-700 bg-slate-50 outline-none focus:border-blue-500 font-medium">
+          <option value="all">All Business Types</option>
+          <option value="Not Assigned">Not Assigned</option>
+        </select>
+      </div>
+
+      <!-- Service Type Filter (Leads tab) -->
+      <div id="serviceFilterGroup">
+        <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2">Filter by Service Type</label>
+        <select id="drawerService" class="w-full px-3 py-2.5 text-xs border border-slate-200 rounded-xl text-slate-700 bg-slate-50 outline-none focus:border-blue-500 font-medium">
+          <option value="all">All Services</option>
+          <option value="Not Assigned">Not Assigned</option>
+        </select>
+      </div>
+
+      <!-- Person Filter (Leads tab) -->
+      <div id="assigneeFilterGroup">
+        <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2">Filter by Assigned Person</label>
+        <select id="drawerAssignee" class="w-full px-3 py-2.5 text-xs border border-slate-200 rounded-xl text-slate-700 bg-slate-50 outline-none focus:border-blue-500">
+          <option value="all">All Persons</option>
+          <option value="Unassigned">Unassigned</option>
+          <option value="John Doe">John Doe</option>
+          <option value="Jane Smith">Jane Smith</option>
+          <option value="Alex Johnson">Alex Johnson</option>
+          <option value="Sarah Williams">Sarah Williams</option>
+          <option value="Mike Brown">Mike Brown</option>
+        </select>
+      </div>
+
+      <div id="statusFilterGroup">
+        <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2">Filter by Status</label>
+        <div class="flex flex-wrap gap-1.5">
+          <label class="cursor-pointer">
+            <input type="radio" name="mobileStatus" value="all" class="peer hidden" checked>
+            <span class="inline-block px-3 py-1.5 text-xs font-semibold border border-slate-200 rounded-full text-slate-600 peer-checked:bg-blue-600 peer-checked:text-white peer-checked:border-blue-600 transition-all">All</span>
+          </label>
+          <label class="cursor-pointer">
+            <input type="radio" name="mobileStatus" value="Connected" class="peer hidden">
+            <span class="inline-block px-3 py-1.5 text-xs font-semibold border border-slate-200 rounded-full text-slate-600 peer-checked:bg-blue-600 peer-checked:text-white peer-checked:border-blue-600 transition-all">Connected</span>
+          </label>
+          <label class="cursor-pointer">
+            <input type="radio" name="mobileStatus" value="Demo Completed" class="peer hidden">
+            <span class="inline-block px-3 py-1.5 text-xs font-semibold border border-slate-200 rounded-full text-slate-600 peer-checked:bg-blue-600 peer-checked:text-white peer-checked:border-blue-600 transition-all">Demo</span>
+          </label>
+          <label class="cursor-pointer">
+            <input type="radio" name="mobileStatus" value="Quotation Sent" class="peer hidden">
+            <span class="inline-block px-3 py-1.5 text-xs font-semibold border border-slate-200 rounded-full text-slate-600 peer-checked:bg-blue-600 peer-checked:text-white peer-checked:border-blue-600 transition-all">Quotation</span>
+          </label>
+          <label class="cursor-pointer">
+            <input type="radio" name="mobileStatus" value="Confirmed" class="peer hidden">
+            <span class="inline-block px-3 py-1.5 text-xs font-semibold border border-slate-200 rounded-full text-slate-600 peer-checked:bg-blue-600 peer-checked:text-white peer-checked:border-blue-600 transition-all">Confirmed</span>
+          </label>
+          <label class="cursor-pointer">
+            <input type="radio" name="mobileStatus" value="Completed" class="peer hidden">
+            <span class="inline-block px-3 py-1.5 text-xs font-semibold border border-slate-200 rounded-full text-slate-600 peer-checked:bg-blue-600 peer-checked:text-white peer-checked:border-blue-600 transition-all">Completed</span>
+          </label>
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2">Date Range</label>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <span class="text-[10px] text-slate-400">From</span>
+            <input type="date" id="drawerStartDate" class="w-full mt-1 px-3 py-2 text-xs border border-slate-200 rounded-xl text-slate-700 outline-none focus:border-blue-500 bg-slate-50">
+          </div>
+          <div>
+            <span class="text-[10px] text-slate-400">To</span>
+            <input type="date" id="drawerEndDate" class="w-full mt-1 px-3 py-2 text-xs border border-slate-200 rounded-xl text-slate-700 outline-none focus:border-blue-500 bg-slate-50">
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2">Sort Order</label>
+        <select id="drawerSortBy" class="w-full px-3 py-2.5 text-xs border border-slate-200 rounded-xl text-slate-700 bg-slate-50 outline-none focus:border-blue-500">
+          <option value="newest">Date: Newest First</option>
+          <option value="oldest">Date: Oldest First</option>
+          <option value="name">Name: A to Z</option>
+        </select>
+      </div>
+
+      <div class="flex gap-2 pt-2">
+        <button type="button" onclick="closeFilterDrawer()" class="flex-1 py-2.5 text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors">Cancel</button>
+        <button type="submit" class="flex-1 py-2.5 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-xl transition-colors shadow-sm">Apply Filters</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- FIXED APP MENU FOR MOBILE -->
+  <nav class="md:hidden fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-md border-t border-slate-200 z-40 flex justify-around items-center h-16 px-2 shadow-lg">
+    <button id="tabLeads" onclick="switchTab('leads')" class="flex-1 flex flex-col items-center justify-center py-1 text-[11px] font-semibold text-blue-600 transition cursor-pointer">
+      <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l9-9 9 9M5 10v10h14V10"></path></svg>
+      Leads
+    </button>
+    <button id="tabClients" onclick="switchTab('clients')" class="flex-1 flex flex-col items-center justify-center py-1 text-[11px] font-medium text-slate-400 hover:text-blue-600 transition cursor-pointer">
+      <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
+      Clients
+    </button>
+    <button id="tabExpenses" onclick="switchTab('expenses')" class="flex-1 flex flex-col items-center justify-center py-1 text-[11px] font-medium text-slate-400 hover:text-blue-600 transition cursor-pointer">
+      <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+      Expenses
+    </button>
+    <button id="tabNotes" onclick="switchTab('notes')" class="flex-1 flex flex-col items-center justify-center py-1 text-[11px] font-medium text-slate-400 hover:text-blue-600 transition cursor-pointer">
+      <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+      Notes
+    </button>
+    <button id="tabSettings" onclick="switchTab('settings')" class="flex-1 flex flex-col items-center justify-center py-1 text-[11px] font-medium text-slate-400 hover:text-blue-600 transition cursor-pointer">
+      <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path></svg>
+      Settings
+    </button>
+  </nav>
+
+  <!-- Passcode Overlay Logic -->
+  <script>
+    const TARGET_PASSCODE = "9886";
+
+    function checkAuth() {
+      if (sessionStorage.getItem('crm_access_granted') === 'true') {
+        document.getElementById('authOverlay').style.display = 'none';
+      } else {
+        document.getElementById('authOverlay').style.display = 'flex';
+      }
+    }
+
+    function verifyAccessCode() {
+      const entered = document.getElementById('accessCodeInput').value;
+      if (entered === TARGET_PASSCODE) {
+        sessionStorage.setItem('crm_access_granted', 'true');
+        document.getElementById('authOverlay').style.display = 'none';
+        document.getElementById('authError').style.display = 'none';
+      } else {
+        document.getElementById('authError').style.display = 'block';
+      }
+    }
+
+    function logoutAccess() {
+      sessionStorage.removeItem('crm_access_granted');
+      document.getElementById('accessCodeInput').value = '';
+      checkAuth();
+    }
+
+    document.getElementById('accessCodeInput')?.addEventListener('keyup', (e) => {
+      if (e.key === 'Enter') verifyAccessCode();
+    });
+
+    checkAuth();
+  </script>
+
+  <!-- APP ENGINE & FIREBASE INTERACTION -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+    import {
+      getFirestore,
+      collection,
+      onSnapshot,
+      addDoc,
+      updateDoc,
+      deleteDoc,
+      setDoc,
+      doc,
+      serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyB4v7ZwytGDqS6CXBk7rzcnAqUHIBC20W8",
+      authDomain: "bitpro-crm.firebaseapp.com",
+      projectId: "bitpro-crm",
+      storageBucket: "bitpro-crm.appspot.com",
+      messagingSenderId: "506512796740",
+      appId: "1:506512796740:web:6d2b01ff559e1ebf9da011"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    const DEFAULT_SERVICES = [
+      'ERP',
+      'EduBridger',
+      'CalibreQuick',
+      'CalibreWeb',
+      'BitPro CRM',
+      'Manpower',
+      'Web / PWA',
+      'Mobile App'
+    ];
+
+    const DEFAULT_BUSINESS_TYPES = [
+      'Retail',
+      'Mobile Shop',
+      'Restaurant / Cafe',
+      'Supermarket / Grocery',
+      'Academy / Institute',
+      'Clinic / Healthcare',
+      'Wholesale / Distribution',
+      'Manpower / Contracting',
+      'Service Provider'
+    ];
+
+    // Load cached or default service categories
+    let serviceCategories = (() => {
+      try {
+        const cached = JSON.parse(localStorage.getItem('pipeline_service_categories') || 'null');
+        return Array.isArray(cached) && cached.length ? cached : [...DEFAULT_SERVICES];
+      } catch {
+        return [...DEFAULT_SERVICES];
+      }
+    })();
+
+    // Load cached or default business types
+    let businessTypes = (() => {
+      try {
+        const cached = JSON.parse(localStorage.getItem('pipeline_business_types') || 'null');
+        return Array.isArray(cached) && cached.length ? cached : [...DEFAULT_BUSINESS_TYPES];
+      } catch {
+        return [...DEFAULT_BUSINESS_TYPES];
+      }
+    })();
+
+    // Global App State
+    let currentTab = 'leads';
+    let dataState = {
+      leads: [],
+      clients: [],
+      expenses: [],
+      notes: []
+    };
+    let usageMetrics = { reads: 0, writes: 0 };
+    let activeFilters = {
+      status: 'all',
+      assignee: 'all',
+      service: 'all',
+      businessType: 'all',
+      sortBy: 'newest'
+    };
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    function escapeAttr(str) {
+      return String(str).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    }
+
+    // Sync & Render Business Types across Lead Form, Desktop Filter, Mobile Drawer & Settings
+    function syncBusinessTypeUI(selectedValueToKeep = null) {
+      localStorage.setItem('pipeline_business_types', JSON.stringify(businessTypes));
+
+      // 1. Lead Form Dropdown
+      const formSelect = document.getElementById('businessType');
+      const currentFormVal = selectedValueToKeep !== null ? selectedValueToKeep : formSelect.value;
+      formSelect.innerHTML = `<option value="">Select Business Type...</option>` +
+        businessTypes.map(bt => `<option value="${escapeHtml(bt)}">${escapeHtml(bt)}</option>`).join('');
+      if (currentFormVal && !businessTypes.includes(currentFormVal)) {
+        formSelect.innerHTML += `<option value="${escapeHtml(currentFormVal)}">${escapeHtml(currentFormVal)}</option>`;
+      }
+      formSelect.value = currentFormVal || '';
+
+      // 2. Desktop Filter Dropdown
+      const deskSelect = document.getElementById('desktopBusinessTypeFilter');
+      const currentDeskVal = activeFilters.businessType || deskSelect.value || 'all';
+      deskSelect.innerHTML = `<option value="all">All Types</option><option value="Not Assigned">Not Assigned</option>` +
+        businessTypes.map(bt => `<option value="${escapeHtml(bt)}">${escapeHtml(bt)}</option>`).join('');
+      deskSelect.value = currentDeskVal;
+
+      // 3. Mobile Drawer Filter Dropdown
+      const mobSelect = document.getElementById('drawerBusinessType');
+      const currentMobVal = activeFilters.businessType || mobSelect.value || 'all';
+      mobSelect.innerHTML = `<option value="all">All Business Types</option><option value="Not Assigned">Not Assigned</option>` +
+        businessTypes.map(bt => `<option value="${escapeHtml(bt)}">${escapeHtml(bt)}</option>`).join('');
+      mobSelect.value = currentMobVal;
+
+      // 4. Settings Pills List
+      const listContainer = document.getElementById('businessTypesList');
+      if (listContainer) {
+        listContainer.innerHTML = businessTypes.map(bt => {
+          const isDefault = DEFAULT_BUSINESS_TYPES.includes(bt);
+          return `
+            <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-800 border border-slate-200">
+              <span>🏢 ${escapeHtml(bt)}</span>
+              ${!isDefault ? `<button type="button" onclick="removeBusinessType('${escapeAttr(bt)}')" title="Remove business type" class="text-slate-400 hover:text-red-600 font-black ml-1 cursor-pointer">×</button>` : ''}
+            </span>
+          `;
+        }).join('');
+      }
+    }
+
+    async function persistBusinessTypes() {
+      try {
+        await setDoc(doc(db, 'settings', 'businessTypes'), {
+          types: businessTypes,
+          updatedAt: serverTimestamp()
+        }, { merge: true });
+        usageMetrics.writes++;
+        updateUsageStats();
+      } catch (err) {
+        console.error("Error saving business types:", err);
+      }
+    }
+
+    async function addNewBusinessType(rawName, selectInForm = false) {
+      const cleaned = (rawName || '').trim();
+      if (!cleaned) return false;
+
+      const existing = businessTypes.find(b => b.toLowerCase() === cleaned.toLowerCase());
+      const finalName = existing || cleaned;
+
+      if (!existing) {
+        businessTypes.push(finalName);
+        await persistBusinessTypes();
+      }
+
+      syncBusinessTypeUI(selectInForm ? finalName : null);
+      return true;
+    }
+
+    window.toggleNewBusinessTypeBox = function() {
+      const box = document.getElementById('newBusinessTypeInlineBox');
+      const input = document.getElementById('newBusinessTypeInlineInput');
+      box.classList.toggle('hidden');
+      if (!box.classList.contains('hidden')) {
+        input.focus();
+      } else {
+        input.value = '';
+      }
+    };
+
+    window.createBusinessTypeFromInline = async function() {
+      const input = document.getElementById('newBusinessTypeInlineInput');
+      const added = await addNewBusinessType(input.value, true);
+      if (added) {
+        input.value = '';
+        document.getElementById('newBusinessTypeInlineBox').classList.add('hidden');
+      }
+    };
+
+    window.addBusinessTypeFromSettings = async function(e) {
+      e.preventDefault();
+      const input = document.getElementById('settingsNewBusinessTypeInput');
+      const added = await addNewBusinessType(input.value, false);
+      if (added) {
+        input.value = '';
+      }
+    };
+
+    window.removeBusinessType = async function(typeName) {
+      if (!confirm(`Remove "${typeName}" from business types?`)) return;
+      businessTypes = businessTypes.filter(b => b !== typeName);
+      if (activeFilters.businessType === typeName) {
+        activeFilters.businessType = 'all';
+      }
+      syncBusinessTypeUI();
+      renderCurrentView();
+      await persistBusinessTypes();
+    };
+
+    // Listen to Firestore settings/businessTypes for real-time sync
+    onSnapshot(doc(db, 'settings', 'businessTypes'), (snap) => {
+      if (snap.exists() && Array.isArray(snap.data().types)) {
+        const merged = [...DEFAULT_BUSINESS_TYPES];
+        snap.data().types.forEach(bt => {
+          if (bt && !merged.some(m => m.toLowerCase() === bt.toLowerCase())) {
+            merged.push(bt);
+          }
+        });
+        businessTypes = merged;
+        syncBusinessTypeUI();
+      }
+    }, (err) => console.error("Error listening to businessTypes:", err));
+
+    // Sync & Render Service Categories across Lead Form, Desktop Filter, Mobile Drawer & Settings
+    function syncServiceCategoryUI(selectedValueToKeep = null) {
+      localStorage.setItem('pipeline_service_categories', JSON.stringify(serviceCategories));
+
+      const formSelect = document.getElementById('serviceCategory');
+      const currentFormVal = selectedValueToKeep !== null ? selectedValueToKeep : formSelect.value;
+      formSelect.innerHTML = `<option value="">Select Service Category...</option>` +
+        serviceCategories.map(cat => `<option value="${escapeHtml(cat)}">${escapeHtml(cat)}</option>`).join('');
+      if (currentFormVal && !serviceCategories.includes(currentFormVal)) {
+        formSelect.innerHTML += `<option value="${escapeHtml(currentFormVal)}">${escapeHtml(currentFormVal)}</option>`;
+      }
+      formSelect.value = currentFormVal || '';
+
+      const deskSelect = document.getElementById('desktopServiceFilter');
+      const currentDeskVal = activeFilters.service || deskSelect.value || 'all';
+      deskSelect.innerHTML = `<option value="all">All Services</option><option value="Not Assigned">Not Assigned</option>` +
+        serviceCategories.map(cat => `<option value="${escapeHtml(cat)}">${escapeHtml(cat)}</option>`).join('');
+      deskSelect.value = currentDeskVal;
+
+      const mobSelect = document.getElementById('drawerService');
+      const currentMobVal = activeFilters.service || mobSelect.value || 'all';
+      mobSelect.innerHTML = `<option value="all">All Services</option><option value="Not Assigned">Not Assigned</option>` +
+        serviceCategories.map(cat => `<option value="${escapeHtml(cat)}">${escapeHtml(cat)}</option>`).join('');
+      mobSelect.value = currentMobVal;
+
+      const listContainer = document.getElementById('serviceCategoriesList');
+      if (listContainer) {
+        listContainer.innerHTML = serviceCategories.map(cat => {
+          const isDefault = DEFAULT_SERVICES.includes(cat);
+          return `
+            <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-800 border border-slate-200">
+              <span>🏷️ ${escapeHtml(cat)}</span>
+              ${!isDefault ? `<button type="button" onclick="removeServiceCategory('${escapeAttr(cat)}')" title="Remove category" class="text-slate-400 hover:text-red-600 font-black ml-1 cursor-pointer">×</button>` : ''}
+            </span>
+          `;
+        }).join('');
+      }
+    }
+
+    async function persistServiceCategories() {
+      try {
+        await setDoc(doc(db, 'settings', 'serviceCategories'), {
+          categories: serviceCategories,
+          updatedAt: serverTimestamp()
+        }, { merge: true });
+        usageMetrics.writes++;
+        updateUsageStats();
+      } catch (err) {
+        console.error("Error saving service categories:", err);
+      }
+    }
+
+    async function addNewServiceCategory(rawName, selectInForm = false) {
+      const cleaned = (rawName || '').trim();
+      if (!cleaned) return false;
+
+      const existing = serviceCategories.find(c => c.toLowerCase() === cleaned.toLowerCase());
+      const finalName = existing || cleaned;
+
+      if (!existing) {
+        serviceCategories.push(finalName);
+        await persistServiceCategories();
+      }
+
+      syncServiceCategoryUI(selectInForm ? finalName : null);
+      return true;
+    }
+
+    window.toggleNewCategoryBox = function() {
+      const box = document.getElementById('newCategoryInlineBox');
+      const input = document.getElementById('newCategoryInlineInput');
+      box.classList.toggle('hidden');
+      if (!box.classList.contains('hidden')) {
+        input.focus();
+      } else {
+        input.value = '';
+      }
+    };
+
+    window.createServiceCategoryFromInline = async function() {
+      const input = document.getElementById('newCategoryInlineInput');
+      const added = await addNewServiceCategory(input.value, true);
+      if (added) {
+        input.value = '';
+        document.getElementById('newCategoryInlineBox').classList.add('hidden');
+      }
+    };
+
+    window.addServiceCategoryFromSettings = async function(e) {
+      e.preventDefault();
+      const input = document.getElementById('settingsNewCategoryInput');
+      const added = await addNewServiceCategory(input.value, false);
+      if (added) {
+        input.value = '';
+      }
+    };
+
+    window.removeServiceCategory = async function(categoryName) {
+      if (!confirm(`Remove "${categoryName}" from service categories?`)) return;
+      serviceCategories = serviceCategories.filter(c => c !== categoryName);
+      if (activeFilters.service === categoryName) {
+        activeFilters.service = 'all';
+      }
+      syncServiceCategoryUI();
+      renderCurrentView();
+      await persistServiceCategories();
+    };
+
+    onSnapshot(doc(db, 'settings', 'serviceCategories'), (snap) => {
+      if (snap.exists() && Array.isArray(snap.data().categories)) {
+        const merged = [...DEFAULT_SERVICES];
+        snap.data().categories.forEach(cat => {
+          if (cat && !merged.some(m => m.toLowerCase() === cat.toLowerCase())) {
+            merged.push(cat);
+          }
+        });
+        serviceCategories = merged;
+        syncServiceCategoryUI();
+      }
+    }, (err) => console.error("Error listening to serviceCategories:", err));
+
+    // Initial UI population
+    syncBusinessTypeUI();
+    syncServiceCategoryUI();
+
+    // Country Code & Phone Auto-Population Helpers
+    window.applyCountryCodeToPhone = function() {
+      const code = document.getElementById('countryCode').value;
+      const phoneInput = document.getElementById('phone');
+      const currentVal = phoneInput.value.trim();
+
+      if (!currentVal) {
+        phoneInput.value = `${code} `;
+        return;
+      }
+
+      const cleaned = currentVal.replace(/^\+\d+\s*/, '');
+      phoneInput.value = cleaned ? `${code} ${cleaned}` : `${code} `;
+    };
+
+    // Auto-Detect Current GPS Location as Google Maps URL
+    window.detectCurrentLocation = function() {
+      const statusEl = document.getElementById('locationStatusMsg');
+      const mapInput = document.getElementById('mapLocation');
+      const btn = document.getElementById('detectLocationBtn');
+
+      if (!navigator.geolocation) {
+        statusEl.textContent = "Geolocation is not supported on this device. Paste a Maps link.";
+        statusEl.className = "text-[10px] text-amber-600 font-semibold";
+        return;
+      }
+
+      btn.disabled = true;
+      statusEl.textContent = "Detecting GPS coordinates...";
+      statusEl.className = "text-[10px] text-blue-600 font-semibold";
+
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const { latitude, longitude } = pos.coords;
+          const mapsUrl = `https://www.google.com/maps?q=${latitude.toFixed(6)},${longitude.toFixed(6)}`;
+          mapInput.value = mapsUrl;
+          statusEl.textContent = `GPS captured (${latitude.toFixed(4)}, ${longitude.toFixed(4)}).`;
+          statusEl.className = "text-[10px] text-emerald-600 font-semibold";
+          btn.disabled = false;
+        },
+        () => {
+          statusEl.textContent = "Could not fetch GPS. Allow location permission or paste a Maps URL.";
+          statusEl.className = "text-[10px] text-red-500 font-semibold";
+          btn.disabled = false;
+        },
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
+      );
+    };
+
+    function getGoogleMapsUrl(rawLocation) {
+      if (!rawLocation) return '';
+      const trimmed = rawLocation.trim();
+      if (/^https?:\/\//i.test(trimmed)) {
+        return trimmed;
+      }
+      const coordMatch = trimmed.match(/^(-?\d+(\.\d+)?),\s*(-?\d+(\.\d+)?)$/);
+      if (coordMatch) {
+        return `https://www.google.com/maps?q=${coordMatch[1]},${coordMatch[3]}`;
+      }
+      return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(trimmed)}`;
+    }
+
+    window.previewMapUrl = function() {
+      const val = document.getElementById('mapLocation').value;
+      const url = getGoogleMapsUrl(val);
+      if (!url) {
+        alert("Enter or auto-detect a location first.");
+        return;
+      }
+      window.open(url, '_blank', 'noopener,noreferrer');
+    };
+
+    // Filter Drawer JS Functions
+    window.openFilterDrawer = function() {
+      const sheet = document.getElementById('filterBottomSheet');
+      const backdrop = document.getElementById('filterBackdrop');
+
+      document.getElementById('drawerStartDate').value = document.getElementById('startDate').value;
+      document.getElementById('drawerEndDate').value = document.getElementById('endDate').value;
+      document.getElementById('drawerAssignee').value = activeFilters.assignee;
+      document.getElementById('drawerService').value = activeFilters.service;
+      document.getElementById('drawerBusinessType').value = activeFilters.businessType;
+
+      const isLeads = (currentTab === 'leads');
+      document.getElementById('businessTypeFilterGroup').style.display = isLeads ? 'block' : 'none';
+      document.getElementById('serviceFilterGroup').style.display = isLeads ? 'block' : 'none';
+      document.getElementById('statusFilterGroup').style.display = isLeads ? 'block' : 'none';
+      document.getElementById('assigneeFilterGroup').style.display = isLeads ? 'block' : 'none';
+
+      sheet.classList.remove('translate-y-full');
+      backdrop.classList.remove('opacity-0', 'invisible');
+      backdrop.classList.add('opacity-100', 'visible');
+    };
+
+    window.closeFilterDrawer = function() {
+      const sheet = document.getElementById('filterBottomSheet');
+      const backdrop = document.getElementById('filterBackdrop');
+      sheet.classList.add('translate-y-full');
+      backdrop.classList.add('opacity-0', 'invisible');
+      backdrop.classList.remove('opacity-100', 'visible');
+    };
+
+    window.applyMobileFilters = function(e) {
+      if (e) e.preventDefault();
+      const form = document.getElementById('mobileFilterForm');
+      const formData = new FormData(form);
+
+      activeFilters.status = formData.get('mobileStatus') || 'all';
+      activeFilters.assignee = document.getElementById('drawerAssignee').value || 'all';
+      activeFilters.service = document.getElementById('drawerService').value || 'all';
+      activeFilters.businessType = document.getElementById('drawerBusinessType').value || 'all';
+      activeFilters.sortBy = document.getElementById('drawerSortBy').value;
+
+      document.getElementById('desktopAssigneeFilter').value = activeFilters.assignee;
+      document.getElementById('desktopServiceFilter').value = activeFilters.service;
+      document.getElementById('desktopBusinessTypeFilter').value = activeFilters.businessType;
+
+      const dStart = document.getElementById('drawerStartDate').value;
+      const dEnd = document.getElementById('drawerEndDate').value;
+      document.getElementById('startDate').value = dStart;
+      document.getElementById('endDate').value = dEnd;
+
+      const hasFilter = (activeFilters.status !== 'all') ||
+                        (activeFilters.assignee !== 'all') ||
+                        (activeFilters.service !== 'all') ||
+                        (activeFilters.businessType !== 'all') ||
+                        dStart || dEnd ||
+                        (activeFilters.sortBy !== 'newest');
+      document.getElementById('mobileFilterBadge').classList.toggle('hidden', !hasFilter);
+
+      renderCurrentView();
+      closeFilterDrawer();
+    };
+
+    window.resetMobileFilters = function() {
+      document.getElementById('mobileFilterForm').reset();
+      document.getElementById('startDate').value = '';
+      document.getElementById('endDate').value = '';
+      document.getElementById('drawerStartDate').value = '';
+      document.getElementById('drawerEndDate').value = '';
+      document.getElementById('drawerSortBy').value = 'newest';
+      document.getElementById('drawerAssignee').value = 'all';
+      document.getElementById('drawerService').value = 'all';
+      document.getElementById('drawerBusinessType').value = 'all';
+      document.getElementById('desktopAssigneeFilter').value = 'all';
+      document.getElementById('desktopServiceFilter').value = 'all';
+      document.getElementById('desktopBusinessTypeFilter').value = 'all';
+      activeFilters.status = 'all';
+      activeFilters.assignee = 'all';
+      activeFilters.service = 'all';
+      activeFilters.businessType = 'all';
+      activeFilters.sortBy = 'newest';
+      document.getElementById('mobileFilterBadge').classList.add('hidden');
+      renderCurrentView();
+    };
+
+    // Update Connection Status Indicators
+    const statusDesk = document.getElementById('connectionStatusDesktop');
+    const statusMob = document.getElementById('connectionStatusMobile');
+    if (statusDesk) {
+      statusDesk.textContent = "Live";
+      statusDesk.className = "text-[11px] font-semibold px-2.5 py-1 rounded-full bg-emerald-500 text-white";
+    }
+    if (statusMob) {
+      statusMob.textContent = "Live";
+      statusMob.className = "text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500 text-white";
+    }
+
+    function formatDateTime(timestamp) {
+      if (!timestamp) return null;
+      const date = timestamp.toDate ? timestamp.toDate() : new Date(timestamp);
+      if (isNaN(date.getTime())) return null;
+
+      return date.toLocaleString('en-IN', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: true
+      });
+    }
+
+    // Realtime Listeners for Firestore Collections
+    ['leads', 'clients', 'expenses', 'notes'].forEach(colName => {
+      onSnapshot(collection(db, colName), (snapshot) => {
+        dataState[colName] = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+        usageMetrics.reads += snapshot.docs.length;
+        updateUsageStats();
+        renderCurrentView();
+      }, (err) => console.error(`Error listening to ${colName}:`, err));
+    });
+
+    // Tab Switching Logic
+    window.switchTab = function(tab) {
+      currentTab = tab;
+
+      document.querySelectorAll('.side-item').forEach(btn => {
+        btn.classList.remove('active', 'bg-slate-800', 'text-white');
+        btn.classList.add('text-slate-400');
+      });
+      const sideActive = document.getElementById('side' + tab.charAt(0).toUpperCase() + tab.slice(1));
+      if (sideActive) {
+        sideActive.classList.add('active', 'bg-slate-800', 'text-white');
+        sideActive.classList.remove('text-slate-400');
+      }
+
+      document.querySelectorAll('nav.md\\:hidden button').forEach(btn => {
+        btn.classList.remove('text-blue-600', 'font-semibold');
+        btn.classList.add('text-slate-400', 'font-medium');
+      });
+      const tabActive = document.getElementById('tab' + tab.charAt(0).toUpperCase() + tab.slice(1));
+      if (tabActive) {
+        tabActive.classList.add('text-blue-600', 'font-semibold');
+        tabActive.classList.remove('text-slate-400', 'font-medium');
+      }
+
+      const titles = {
+        leads: 'Leads Directory',
+        clients: 'Clients Directory',
+        expenses: 'Expenses Tracker',
+        notes: 'Notes & Reminders',
+        settings: 'Company Settings',
+        usage: 'Usage Analytics'
+      };
+      document.getElementById('desktopViewTitle').textContent = titles[tab] || 'Directory';
+      document.getElementById('mobileHeaderSubtitle').textContent = titles[tab] || 'Pipeline';
+
+      document.getElementById('formCardModule').style.display = (tab === 'settings' || tab === 'usage') ? 'none' : 'block';
+      document.getElementById('directoryControls').style.display = (tab === 'settings' || tab === 'usage') ? 'none' : 'block';
+      document.getElementById('desktopBusinessTypeFilterContainer').style.display = (tab === 'leads') ? 'block' : 'none';
+      document.getElementById('desktopServiceFilterContainer').style.display = (tab === 'leads') ? 'block' : 'none';
+      document.getElementById('desktopAssigneeFilterContainer').style.display = (tab === 'leads') ? 'block' : 'none';
+      document.getElementById('cardsContainer').style.display = (tab === 'settings' || tab === 'usage') ? 'none' : 'grid';
+      document.getElementById('expenseSummaryCard').style.display = (tab === 'expenses') ? 'flex' : 'none';
+      document.getElementById('settingsContainer').style.display = (tab === 'settings') ? 'block' : 'none';
+      document.getElementById('usageTrackerContainer').style.display = (tab === 'usage') ? 'block' : 'none';
+
+      updateFormFieldsForTab(tab);
+      closeForm();
+      renderCurrentView();
+    };
+
+    function updateFormFieldsForTab(tab) {
+      const formTitle = document.getElementById('formCardTitle');
+      const toggleBtn = document.getElementById('toggleBtn');
+      const saveBtn = document.getElementById('saveBtnText');
+
+      document.getElementById('leadClientFormContainer').style.display = (tab === 'leads' || tab === 'clients') ? 'contents' : 'none';
+      document.getElementById('leadFieldsContainer').style.display = (tab === 'leads') ? 'contents' : 'none';
+      document.getElementById('clientFieldsContainer').style.display = (tab === 'clients') ? 'contents' : 'none';
+      document.getElementById('expenseFieldsContainer').style.display = (tab === 'expenses') ? 'block' : 'none';
+      document.getElementById('notesFieldsContainer').style.display = (tab === 'notes') ? 'block' : 'none';
+
+      if (tab === 'leads') {
+        formTitle.textContent = "New Lead Entry";
+        toggleBtn.textContent = "+ Add Lead";
+        saveBtn.textContent = "Save Lead";
+      } else if (tab === 'clients') {
+        formTitle.textContent = "New Client Entry";
+        toggleBtn.textContent = "+ Add Client";
+        saveBtn.textContent = "Save Client";
+      } else if (tab === 'expenses') {
+        formTitle.textContent = "New Expense Record";
+        toggleBtn.textContent = "+ Add Expense";
+        saveBtn.textContent = "Save Expense";
+      } else if (tab === 'notes') {
+        formTitle.textContent = "New Note Entry";
+        toggleBtn.textContent = "+ Add Note";
+        saveBtn.textContent = "Save Note";
+      }
+    }
+
+    window.toggleForm = function() {
+      const drawer = document.getElementById('formDrawer');
+      const isOpening = drawer.classList.contains('hidden');
+      drawer.classList.toggle('hidden');
+
+      if (!isOpening) {
+        closeForm();
+      } else if ((currentTab === 'leads' || currentTab === 'clients') && !document.getElementById('editRecordId').value) {
+        applyCountryCodeToPhone();
+      }
+    };
+
+    window.closeForm = function() {
+      document.getElementById('formDrawer').classList.add('hidden');
+      document.getElementById('entryForm').reset();
+      document.getElementById('editRecordId').value = '';
+      document.getElementById('newBusinessTypeInlineBox').classList.add('hidden');
+      document.getElementById('newBusinessTypeInlineInput').value = '';
+      document.getElementById('newCategoryInlineBox').classList.add('hidden');
+      document.getElementById('newCategoryInlineInput').value = '';
+      document.getElementById('locationStatusMsg').textContent = "Paste a Google Maps link or tap Auto-Detect GPS.";
+      document.getElementById('locationStatusMsg').className = "text-[10px] text-slate-400";
+      updateFormFieldsForTab(currentTab);
+    };
+
+    window.editRecord = function(id) {
+      const item = (dataState[currentTab] || []).find(i => i.id === id);
+      if (!item) return;
+
+      document.getElementById('editRecordId').value = id;
+
+      if (currentTab === 'leads') {
+        document.getElementById('name').value = item.name || '';
+        document.getElementById('phone').value = item.phone || '';
+        if (item.countryCode) {
+          document.getElementById('countryCode').value = item.countryCode;
+        }
+        document.getElementById('cityArea').value = item.cityArea || '';
+        document.getElementById('mapLocation').value = item.mapLocation || '';
+
+        const btVal = (item.businessType || '').trim();
+        syncBusinessTypeUI(btVal);
+
+        const svcVal = (item.serviceExpected || '').trim();
+        syncServiceCategoryUI(svcVal);
+
+        document.getElementById('email').value = item.email || '';
+        document.getElementById('source').value = item.source || '';
+        document.getElementById('assignedTo').value = item.assignedTo || '';
+        document.getElementById('status').value = item.status || 'Confirmed';
+        document.getElementById('formCardTitle').textContent = "Edit Lead Details";
+        document.getElementById('saveBtnText').textContent = "Update Lead";
+      } else if (currentTab === 'clients') {
+        document.getElementById('name').value = item.name || '';
+        document.getElementById('phone').value = item.phone || '';
+        document.getElementById('service').value = item.service || '';
+        document.getElementById('gstid').value = item.gstid || '';
+        document.getElementById('address').value = item.address || '';
+        document.getElementById('notes').value = item.notes || '';
+        document.getElementById('startDateClient').value = item.startDateClient || '';
+        document.getElementById('formCardTitle').textContent = "Edit Client Details";
+        document.getElementById('saveBtnText').textContent = "Update Client";
+      }
+
+      document.getElementById('formDrawer').classList.remove('hidden');
+    };
+
+    window.handleFormSubmit = async function(e) {
+      e.preventDefault();
+      const recordId = document.getElementById('editRecordId').value;
+      let docData = {};
+
+      if (currentTab === 'leads') {
+        // Save any pending inline business type if user typed it without clicking Add
+        const pendingNewBiz = document.getElementById('newBusinessTypeInlineInput').value.trim();
+        if (pendingNewBiz) {
+          await addNewBusinessType(pendingNewBiz, true);
+        }
+
+        // Save any pending inline service category if user typed it without clicking Add
+        const pendingNewCat = document.getElementById('newCategoryInlineInput').value.trim();
+        if (pendingNewCat) {
+          await addNewServiceCategory(pendingNewCat, true);
+        }
+
+        const finalBusinessType = document.getElementById('businessType').value.trim();
+        const finalService = document.getElementById('serviceCategory').value.trim();
+        const code = document.getElementById('countryCode').value;
+        let rawPhone = document.getElementById('phone').value.trim();
+        if (rawPhone && !rawPhone.startsWith('+')) {
+          rawPhone = `${code} ${rawPhone}`;
+        }
+
+        docData = {
+          name: document.getElementById('name').value.trim(),
+          countryCode: code,
+          phone: rawPhone,
+          businessType: finalBusinessType,
+          serviceExpected: finalService,
+          cityArea: document.getElementById('cityArea').value.trim(),
+          mapLocation: document.getElementById('mapLocation').value.trim(),
+          email: document.getElementById('email').value.trim(),
+          source: document.getElementById('source').value.trim(),
+          assignedTo: document.getElementById('assignedTo').value,
+          status: document.getElementById('status').value,
+          updatedAt: serverTimestamp()
+        };
+      } else if (currentTab === 'clients') {
+        docData = {
+          name: document.getElementById('name').value.trim(),
+          phone: document.getElementById('phone').value.trim(),
+          service: document.getElementById('service').value.trim(),
+          gstid: document.getElementById('gstid').value.trim(),
+          address: document.getElementById('address').value.trim(),
+          notes: document.getElementById('notes').value.trim(),
+          startDateClient: document.getElementById('startDateClient').value,
+          updatedAt: serverTimestamp()
+        };
+      } else if (currentTab === 'expenses') {
+        docData = {
+          expenseDate: document.getElementById('expenseDateInput').value,
+          expenseName: document.getElementById('expenseNameInput').value.trim(),
+          amount: parseFloat(document.getElementById('expenseAmountInput').value) || 0,
+          refLink: document.getElementById('expenseRefInput').value.trim(),
+          updatedAt: serverTimestamp()
+        };
+      } else if (currentTab === 'notes') {
+        docData = {
+          title: document.getElementById('noteTitleInput').value.trim(),
+          description: document.getElementById('noteDescInput').value.trim(),
+          updatedAt: serverTimestamp()
+        };
+      }
+
+      try {
+        if (recordId) {
+          await updateDoc(doc(db, currentTab, recordId), docData);
+        } else {
+          docData.createdAt = serverTimestamp();
+          await addDoc(collection(db, currentTab), docData);
+        }
+        usageMetrics.writes++;
+        updateUsageStats();
+        closeForm();
+      } catch (err) {
+        alert("Error saving document: " + err.message);
+      }
+    };
+
+    window.deleteRecord = async function(id) {
+      if (!confirm("Are you sure you want to delete this entry?")) return;
+      try {
+        await deleteDoc(doc(db, currentTab, id));
+        usageMetrics.writes++;
+        updateUsageStats();
+      } catch (err) {
+        alert("Error deleting record: " + err.message);
+      }
+    };
+
+    window.renderCurrentView = function() {
+      if (currentTab === 'settings' || currentTab === 'usage') return;
+
+      const container = document.getElementById('cardsContainer');
+      const query = (document.getElementById('searchInput').value || '').toLowerCase();
+      const startDateVal = document.getElementById('startDate').value;
+      const endDateVal = document.getElementById('endDate').value;
+
+      const desktopAssignee = document.getElementById('desktopAssigneeFilter').value;
+      if (desktopAssignee !== activeFilters.assignee) {
+        activeFilters.assignee = desktopAssignee;
+      }
+      const desktopService = document.getElementById('desktopServiceFilter').value;
+      if (desktopService !== activeFilters.service) {
+        activeFilters.service = desktopService;
+      }
+      const desktopBusinessType = document.getElementById('desktopBusinessTypeFilter').value;
+      if (desktopBusinessType !== activeFilters.businessType) {
+        activeFilters.businessType = desktopBusinessType;
+      }
+
+      let items = [...(dataState[currentTab] || [])];
+
+      if (currentTab === 'leads') {
+        if (activeFilters.status !== 'all') {
+          items = items.filter(item => item.status === activeFilters.status);
+        }
+        if (activeFilters.assignee !== 'all') {
+          if (activeFilters.assignee === 'Unassigned') {
+            items = items.filter(item => !item.assignedTo || item.assignedTo.trim() === '');
+          } else {
+            items = items.filter(item => item.assignedTo === activeFilters.assignee);
+          }
+        }
+        if (activeFilters.service !== 'all') {
+          if (activeFilters.service === 'Not Assigned') {
+            items = items.filter(item => !item.serviceExpected || item.serviceExpected.trim() === '');
+          } else {
+            items = items.filter(item => (item.serviceExpected || '').trim().toLowerCase() === activeFilters.service.toLowerCase());
+          }
+        }
+        if (activeFilters.businessType !== 'all') {
+          if (activeFilters.businessType === 'Not Assigned') {
+            items = items.filter(item => !item.businessType || item.businessType.trim() === '');
+          } else {
+            items = items.filter(item => (item.businessType || '').trim().toLowerCase() === activeFilters.businessType.toLowerCase());
+          }
+        }
+      }
+
+      if (startDateVal || endDateVal) {
+        items = items.filter(item => {
+          const itemDateStr = item.expenseDate || item.startDateClient;
+          let dateObj = null;
+
+          if (itemDateStr) {
+            dateObj = new Date(itemDateStr);
+          } else if (item.updatedAt || item.createdAt) {
+            const ts = item.updatedAt || item.createdAt;
+            dateObj = ts.toDate ? ts.toDate() : new Date(ts);
+          }
+
+          if (!dateObj || isNaN(dateObj.getTime())) return true;
+
+          const dateISO = dateObj.toISOString().split('T')[0];
+          if (startDateVal && dateISO < startDateVal) return false;
+          if (endDateVal && dateISO > endDateVal) return false;
+          return true;
+        });
+      }
+
+      items.sort((a, b) => {
+        if (activeFilters.sortBy === 'name') {
+          return (a.name || a.expenseName || a.title || '').localeCompare(b.name || b.expenseName || b.title || '');
+        }
+
+        const getTime = (item) => {
+          const ts = item.updatedAt || item.createdAt;
+          if (!ts) return 0;
+          if (ts.toDate) return ts.toDate().getTime();
+          return new Date(ts).getTime() || 0;
+        };
+
+        if (activeFilters.sortBy === 'oldest') {
+          return getTime(a) - getTime(b);
+        }
+        return getTime(b) - getTime(a);
+      });
+
+      if (query) {
+        items = items.filter(item => {
+          return (item.name && item.name.toLowerCase().includes(query)) ||
+                 (item.phone && item.phone.toLowerCase().includes(query)) ||
+                 (item.businessType && item.businessType.toLowerCase().includes(query)) ||
+                 (item.cityArea && item.cityArea.toLowerCase().includes(query)) ||
+                 (item.service && item.service.toLowerCase().includes(query)) ||
+                 (item.serviceExpected && item.serviceExpected.toLowerCase().includes(query)) ||
+                 (item.assignedTo && item.assignedTo.toLowerCase().includes(query)) ||
+                 (item.expenseName && item.expenseName.toLowerCase().includes(query)) ||
+                 (item.title && item.title.toLowerCase().includes(query));
+        });
+      }
+
+      container.innerHTML = '';
+
+      if (items.length === 0) {
+        container.innerHTML = `<div class="col-span-full py-12 text-center text-slate-400 text-sm font-medium">No records found in Pipeline for ${currentTab}.</div>`;
+        if (currentTab === 'expenses') {
+          document.getElementById('totalExpenseAmount').textContent = "₹ 0.00";
+          document.getElementById('expenseCountText').textContent = "0 Expenses";
+        }
+        return;
+      }
+
+      if (currentTab === 'expenses') {
+        let totalVal = 0;
+        items.forEach(exp => {
+          totalVal += (exp.amount || 0);
+          const card = document.createElement('div');
+          card.className = "bg-white rounded-2xl p-4 border border-slate-200 shadow-2xs flex justify-between items-center";
+          card.innerHTML = `
+            <div>
+              <div class="text-xs text-slate-400 font-semibold mb-0.5">${exp.expenseDate || 'No Date'}</div>
+              <div class="text-sm font-bold text-slate-800">${exp.expenseName || 'Expense'}</div>
+              ${exp.refLink ? `<div class="text-xs text-blue-600 truncate mt-1">${exp.refLink}</div>` : ''}
+            </div>
+            <div class="text-right">
+              <div class="text-base font-black text-slate-900">₹ ${(exp.amount || 0).toLocaleString('en-IN')}</div>
+              <button onclick="deleteRecord('${exp.id}')" class="text-xs text-red-500 hover:text-red-700 font-semibold mt-1 cursor-pointer">Delete</button>
+            </div>
+          `;
+          container.appendChild(card);
+        });
+        document.getElementById('totalExpenseAmount').textContent = "₹ " + totalVal.toLocaleString('en-IN');
+        document.getElementById('expenseCountText').textContent = `${items.length} Expenses`;
+      } else if (currentTab === 'notes') {
+        items.forEach(note => {
+          const card = document.createElement('div');
+          card.className = "bg-white rounded-2xl p-4 border border-slate-200 shadow-2xs flex flex-col justify-between";
+          card.innerHTML = `
+            <div>
+              <h4 class="text-sm font-bold text-slate-900 mb-1">${note.title || 'Untitled Note'}</h4>
+              <p class="text-xs text-slate-600 whitespace-pre-line mb-3">${note.description || ''}</p>
+            </div>
+            <div class="flex justify-end pt-2 border-t border-slate-100">
+              <button onclick="deleteRecord('${note.id}')" class="text-xs text-red-500 hover:text-red-700 font-semibold cursor-pointer">Delete Note</button>
+            </div>
+          `;
+          container.appendChild(card);
+        });
+      } else {
+        items.forEach(item => {
+          const card = document.createElement('div');
+          card.className = "bg-white rounded-2xl p-4 border border-slate-200/90 shadow-2xs flex flex-col justify-between gap-3 hover:border-slate-300 transition";
+
+          const phoneDigits = item.phone ? item.phone.replace(/[^0-9]/g, '') : '';
+          const waLink = phoneDigits ? `https://wa.me/${phoneDigits}` : '#';
+          const callLink = phoneDigits ? `tel:+${phoneDigits}` : '#';
+          const mapsUrl = getGoogleMapsUrl(item.mapLocation);
+          const dateTimeStr = formatDateTime(item.updatedAt || item.createdAt);
+          const serviceLabel = (item.serviceExpected || item.service || '').trim();
+          const businessTypeLabel = (item.businessType || '').trim();
+
+          card.innerHTML = `
+            <div>
+              <div class="flex justify-between items-start gap-2 mb-2">
+                <div class="min-w-0">
+                  <h4 class="text-sm font-bold text-slate-900 truncate">${escapeHtml(item.name || 'Unnamed Entry')}</h4>
+                  <p class="text-xs font-medium text-slate-500">${escapeHtml(item.phone || 'No Phone')}</p>
+                </div>
+                ${item.status ? `<span class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-100 shrink-0">${escapeHtml(item.status)}</span>` : ''}
+              </div>
+
+              ${businessTypeLabel ? `<div class="text-xs font-semibold text-slate-700 mb-1">🏢 ${escapeHtml(businessTypeLabel)}</div>` : ''}
+              ${serviceLabel
+                ? `<div class="text-xs font-bold text-slate-800 mb-1">🏷️ ${escapeHtml(serviceLabel)}</div>`
+                : (currentTab === 'leads' ? `<div class="text-[11px] font-semibold text-amber-700 bg-amber-50 border border-amber-200/70 inline-block px-2 py-0.5 rounded-md mb-1">🏷️ Service Not Assigned</div>` : '')}
+              ${item.cityArea ? `<div class="text-xs text-slate-600 mb-1">🏙️ ${escapeHtml(item.cityArea)}</div>` : ''}
+              ${item.assignedTo ? `<div class="text-xs font-semibold text-purple-700 mb-1 flex items-center gap-1"><span class="px-2 py-0.5 rounded-md bg-purple-50 border border-purple-100">👤 ${escapeHtml(item.assignedTo)}</span></div>` : ''}
+              ${item.source ? `<div class="text-xs text-slate-500">📣 Source: ${escapeHtml(item.source)}</div>` : ''}
+              ${item.email ? `<div class="text-xs text-slate-500 truncate">✉️ ${escapeHtml(item.email)}</div>` : ''}
+              ${item.notes ? `<div class="text-xs text-slate-500 mt-1 italic">"${escapeHtml(item.notes)}"</div>` : ''}
+              ${dateTimeStr ? `<div class="text-[11px] text-slate-400 font-medium mt-2 flex items-center gap-1"><span>📅</span> ${dateTimeStr}</div>` : ''}
+            </div>
+
+            <div class="flex items-center justify-between pt-3 border-t border-slate-100 gap-2 flex-wrap">
+              <div class="flex items-center gap-1.5">
+                <a href="${waLink}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 bg-emerald-500 hover:bg-emerald-600 text-white rounded-lg text-xs font-bold transition">WhatsApp</a>
+                <a href="${callLink}" class="px-2.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-bold transition">Call</a>
+                ${mapsUrl ? `<a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 bg-amber-500 hover:bg-amber-600 text-slate-950 rounded-lg text-xs font-extrabold transition flex items-center gap-1">📍 Maps</a>` : ''}
+              </div>
+              <div class="flex items-center gap-2.5">
+                <button onclick="editRecord('${item.id}')" class="text-xs text-blue-600 hover:text-blue-800 font-semibold cursor-pointer">Edit</button>
+                <button onclick="deleteRecord('${item.id}')" class="text-xs text-red-500 hover:text-red-700 font-semibold cursor-pointer">Delete</button>
+              </div>
+            </div>
+          `;
+          container.appendChild(card);
+        });
+      }
+    };
+
+    window.saveSettings = function(e) {
+      e.preventDefault();
+      const settings = {
+        companyName: document.getElementById('setCompanyName').value,
+        gst: document.getElementById('setGst').value,
+        phone: document.getElementById('setPhone').value,
+        email: document.getElementById('setEmail').value,
+        website: document.getElementById('setWebsite').value,
+        address: document.getElementById('setAddress').value,
+        bankName: document.getElementById('setBankName').value,
+        accountName: document.getElementById('setAccountName').value,
+        accountNo: document.getElementById('setAccountNo').value,
+        ifsc: document.getElementById('setIfsc').value,
+        upiId: document.getElementById('setUpiId').value
+      };
+      localStorage.setItem('crm_company_settings', JSON.stringify(settings));
+      alert("Settings saved successfully!");
+    };
+
+    window.downloadExcel = function() {
+      const items = dataState[currentTab] || [];
+      if (items.length === 0) {
+        alert(`No data available in ${currentTab} to export.`);
+        return;
+      }
+      const cleanData = items.map(({ id, createdAt, updatedAt, ...rest }) => rest);
+      const ws = XLSX.utils.json_to_sheet(cleanData);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, currentTab.toUpperCase());
+      XLSX.writeFile(wb, `Pipeline_${currentTab}_Export.xlsx`);
+    };
+
+    function updateUsageStats() {
+      const totalRecs = dataState.leads.length + dataState.clients.length + dataState.expenses.length + dataState.notes.length;
+      document.getElementById('sessionReads').textContent = usageMetrics.reads;
+      document.getElementById('sessionWrites').textContent = usageMetrics.writes;
+      document.getElementById('totalRecordCount').textContent = totalRecs;
+      document.getElementById('recordBreakdown').textContent = `${dataState.leads.length} Leads / ${dataState.clients.length} Clients / ${dataState.expenses.length} Expenses / ${dataState.notes.length} Notes`;
+
+      const readsPct = Math.min(100, (usageMetrics.reads / 50000) * 100);
+      const writesPct = Math.min(100, (usageMetrics.writes / 20000) * 100);
+      document.getElementById('readsProgress').style.width = readsPct + '%';
+      document.getElementById('writesProgress').style.width = writesPct + '%';
+      document.getElementById('estimatedSize').textContent = (totalRecs * 0.5).toFixed(1) + ' KB';
+    }
+
+    const saved = localStorage.getItem('crm_company_settings');
+    if (saved) {
+      const s = JSON.parse(saved);
+      if (s.companyName) document.getElementById('setCompanyName').value = s.companyName;
+      if (s.gst) document.getElementById('setGst').value = s.gst;
+      if (s.phone) document.getElementById('setPhone').value = s.phone;
+      if (s.email) document.getElementById('setEmail').value = s.email;
+      if (s.website) document.getElementById('setWebsite').value = s.website;
+      if (s.address) document.getElementById('setAddress').value = s.address;
+      if (s.bankName) document.getElementById('setBankName').value = s.bankName;
+      if (s.accountName) document.getElementById('setAccountName').value = s.accountName;
+      if (s.accountNo) document.getElementById('setAccountNo').value = s.accountNo;
+      if (s.ifsc) document.getElementById('setIfsc').value = s.ifsc;
+      if (s.upiId) document.getElementById('setUpiId').value = s.upiId;
+    }
+  </script>
+</body>
+</html>
