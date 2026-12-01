@@ -76,10 +76,10 @@
       display: none !important;
     }
     .bottom-sheet {
-      transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+      transition: transform 0.32s cubic-bezier(0.16, 1, 0.3, 1);
     }
     .backdrop {
-      transition: opacity 0.3s ease, visibility 0.3s ease;
+      transition: opacity 0.28s ease, visibility 0.28s ease;
     }
   </style>
 </head>
@@ -164,6 +164,9 @@
     <main class="flex-1 md:ml-64 p-4 md:p-10 max-w-7xl w-full">
       <div class="hidden md:flex items-center justify-between mb-6">
         <h1 id="desktopViewTitle" class="text-2xl font-extrabold text-slate-900 tracking-tight">Leads Directory</h1>
+        <button type="button" id="desktopAddBtn" onclick="openEntryDrawer()" class="bg-blue-600 hover:bg-blue-700 active:scale-95 text-white px-4 py-2.5 rounded-xl text-xs font-bold transition cursor-pointer shadow-sm flex items-center gap-1.5">
+          <span>+ Add Lead</span>
+        </button>
       </div>
 
       <!-- Expense Summary Card -->
@@ -178,188 +181,14 @@
         </div>
       </div>
 
-      <!-- Add Record Form Drawer -->
-      <div class="bg-white rounded-2xl p-4 md:p-5 border border-slate-200/90 mb-5 shadow-sm" id="formCardModule">
-        <div class="flex justify-between items-center cursor-pointer select-none" onclick="toggleForm()">
+      <!-- Quick Trigger Card (Opens Add Record Drawer) -->
+      <div class="bg-white rounded-2xl p-4 md:hidden border border-slate-200/90 mb-5 shadow-sm" id="formCardModule">
+        <div class="flex justify-between items-center cursor-pointer select-none" onclick="openEntryDrawer()">
           <div>
-            <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500" id="formCardTitle">New Lead Entry</h3>
-            <p class="text-[11px] text-slate-400 mt-0.5 md:hidden">Tap to add a lead into Pipeline</p>
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-600" id="formCardTitle">New Lead Entry</h3>
+            <p class="text-[11px] text-slate-400 mt-0.5" id="formCardSubtitle">Tap to open drawer & add a lead</p>
           </div>
           <button type="button" class="bg-blue-600 hover:bg-blue-700 active:scale-95 text-white px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer shadow-sm" id="toggleBtn">+ Add Lead</button>
-        </div>
-
-        <div class="hidden mt-4 pt-4 border-t border-slate-100" id="formDrawer">
-          <form id="entryForm" onsubmit="handleFormSubmit(event)">
-            <input type="hidden" id="editRecordId" value="">
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
-
-              <!-- Lead & Client Fields -->
-              <div id="leadClientFormContainer" class="contents">
-                <div class="flex flex-col gap-1">
-                  <label class="text-[10px] font-bold text-slate-500 uppercase">Client / Lead Name</label>
-                  <input type="text" id="name" placeholder="e.g. Rahul Menon" class="w-full h-11 px-3.5 border border-slate-200 rounded-xl text-sm bg-slate-50 focus:bg-white focus:border-blue-600 outline-none transition">
-                </div>
-
-                <!-- Phone with Auto-Populated Country Code -->
-                <div class="flex flex-col gap-1">
-                  <label class="text-[10px] font-bold text-slate-500 uppercase">Phone Number (Country Code Auto-Filled)</label>
-                  <div class="flex gap-2">
-                    <select id="countryCode" onchange="applyCountryCodeToPhone()" aria-label="Country Code" class="w-28 h-11 px-2.5 border border-slate-200 rounded-xl text-xs font-bold bg-slate-100 text-slate-800 focus:bg-white focus:border-blue-600 outline-none transition shrink-0">
-                      <option value="+91" selected>🇮🇳 +91</option>
-                      <option value="+968">🇴🇲 +968</option>
-                      <option value="+971">🇦🇪 +971</option>
-                      <option value="+966">🇸🇦 +966</option>
-                      <option value="+974">🇶🇦 +974</option>
-                      <option value="+973">🇧🇭 +973</option>
-                      <option value="+965">🇰🇼 +965</option>
-                      <option value="+1">🇺🇸 +1</option>
-                      <option value="+44">🇬🇧 +44</option>
-                    </select>
-                    <input type="tel" id="phone" placeholder="+91 9876543210" class="w-full h-11 px-3.5 border border-slate-200 rounded-xl text-sm bg-slate-50 focus:bg-white focus:border-blue-600 outline-none transition">
-                  </div>
-                </div>
-              </div>
-
-              <!-- Lead Specific Fields -->
-              <div id="leadFieldsContainer" class="contents">
-                <!-- Business Type Dropdown + Inline Create Option -->
-                <div class="flex flex-col gap-1">
-                  <div class="flex items-center justify-between">
-                    <label class="text-[10px] font-bold text-slate-500 uppercase">Business Type</label>
-                    <button type="button" onclick="toggleNewBusinessTypeBox()" class="text-[11px] font-bold text-blue-600 hover:text-blue-800 cursor-pointer">+ New Type</button>
-                  </div>
-                  <select id="businessType" class="w-full h-11 px-3 border border-slate-200 rounded-xl text-sm bg-slate-50 focus:bg-white focus:border-blue-600 outline-none transition font-medium text-slate-800">
-                    <option value="">Select Business Type...</option>
-                  </select>
-
-                  <!-- Inline Quick-Create Business Type Box -->
-                  <div id="newBusinessTypeInlineBox" class="hidden mt-1.5 flex gap-1.5">
-                    <input type="text" id="newBusinessTypeInlineInput" placeholder="e.g. Pharmacy, Salon, Hardware..." class="w-full h-10 px-3 border border-blue-300 rounded-xl text-xs bg-blue-50/40 focus:bg-white focus:border-blue-600 outline-none transition">
-                    <button type="button" onclick="createBusinessTypeFromInline()" class="h-10 px-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold shrink-0 cursor-pointer transition">Add</button>
-                  </div>
-                </div>
-
-                <!-- Service Category Dropdown + Inline Create Option -->
-                <div class="flex flex-col gap-1">
-                  <div class="flex items-center justify-between">
-                    <label class="text-[10px] font-bold text-slate-500 uppercase">Service Category</label>
-                    <button type="button" onclick="toggleNewCategoryBox()" class="text-[11px] font-bold text-blue-600 hover:text-blue-800 cursor-pointer">+ New Category</button>
-                  </div>
-                  <select id="serviceCategory" class="w-full h-11 px-3 border border-slate-200 rounded-xl text-sm bg-slate-50 focus:bg-white focus:border-blue-600 outline-none transition font-medium text-slate-800">
-                    <option value="">Select Service Category...</option>
-                  </select>
-
-                  <!-- Inline Quick-Create Service Category Box -->
-                  <div id="newCategoryInlineBox" class="hidden mt-1.5 flex gap-1.5">
-                    <input type="text" id="newCategoryInlineInput" placeholder="New category name (e.g. POS)..." class="w-full h-10 px-3 border border-blue-300 rounded-xl text-xs bg-blue-50/40 focus:bg-white focus:border-blue-600 outline-none transition">
-                    <button type="button" onclick="createServiceCategoryFromInline()" class="h-10 px-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold shrink-0 cursor-pointer transition">Add</button>
-                  </div>
-                </div>
-
-                <!-- Optional Client City / Area -->
-                <div class="flex flex-col gap-1">
-                  <label class="text-[10px] font-bold text-slate-500 uppercase">Client City / Area (Optional)</label>
-                  <input type="text" id="cityArea" placeholder="e.g. Tirur, Kochi, Muscat" class="w-full h-11 px-3.5 border border-slate-200 rounded-xl text-sm bg-slate-50 focus:bg-white focus:border-blue-600 outline-none transition">
-                </div>
-
-                <!-- Google Maps Location (Auto-Detect GPS or Paste URL) -->
-                <div class="flex flex-col gap-1 md:col-span-2 lg:col-span-1">
-                  <div class="flex items-center justify-between">
-                    <label class="text-[10px] font-bold text-slate-500 uppercase">Google Maps Location (Optional)</label>
-                    <button type="button" id="detectLocationBtn" onclick="detectCurrentLocation()" class="text-[11px] font-bold text-blue-600 hover:text-blue-800 flex items-center gap-1 cursor-pointer">
-                      <span>📍 Auto-Detect GPS</span>
-                    </button>
-                  </div>
-                  <div class="flex gap-1.5">
-                    <input type="url" id="mapLocation" placeholder="Paste Google Maps URL or auto-detect" class="w-full h-11 px-3.5 border border-slate-200 rounded-xl text-sm bg-slate-50 focus:bg-white focus:border-blue-600 outline-none transition">
-                    <button type="button" onclick="previewMapUrl()" title="Open Location" class="h-11 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold shrink-0 cursor-pointer transition">Test</button>
-                  </div>
-                  <span id="locationStatusMsg" class="text-[10px] text-slate-400">Paste a Google Maps link or tap Auto-Detect GPS.</span>
-                </div>
-
-                <div class="flex flex-col gap-1">
-                  <label class="text-[10px] font-bold text-slate-500 uppercase">Email (Optional)</label>
-                  <input type="email" id="email" placeholder="client@example.com" class="w-full h-11 px-3.5 border border-slate-200 rounded-xl text-sm bg-slate-50 focus:bg-white focus:border-blue-600 outline-none transition">
-                </div>
-
-                <div class="flex flex-col gap-1">
-                  <label class="text-[10px] font-bold text-slate-500 uppercase">Lead Source</label>
-                  <input type="text" id="source" placeholder="e.g. Meta Ads, Referral, Call" class="w-full h-11 px-3.5 border border-slate-200 rounded-xl text-sm bg-slate-50 focus:bg-white focus:border-blue-600 outline-none transition">
-                </div>
-
-                <div class="flex flex-col gap-1">
-                  <label class="text-[10px] font-bold text-slate-500 uppercase">Assigned To</label>
-                  <select id="assignedTo" class="w-full h-11 px-3 border border-slate-200 rounded-xl text-sm bg-slate-50 focus:bg-white focus:border-blue-600 outline-none transition">
-                    <option value="">Assign To: Unassigned</option>
-                    <option value="John Doe">John Doe</option>
-                    <option value="Jane Smith">Jane Smith</option>
-                    <option value="Alex Johnson">Alex Johnson</option>
-                    <option value="Sarah Williams">Sarah Williams</option>
-                    <option value="Mike Brown">Mike Brown</option>
-                  </select>
-                </div>
-
-                <div class="flex flex-col gap-1">
-                  <label class="text-[10px] font-bold text-slate-500 uppercase">Pipeline Stage</label>
-                  <select id="status" class="w-full h-11 px-3 border border-slate-200 rounded-xl text-sm bg-slate-50 focus:bg-white focus:border-blue-600 outline-none transition">
-                    <option value="Connected">Status: Connected</option>
-                    <option value="Demo Completed">Status: Demo Completed</option>
-                    <option value="Quotation Sent">Status: Quotation Sent</option>
-                    <option value="Confirmed" selected>Status: Confirmed</option>
-                    <option value="Completed">Status: Completed</option>
-                  </select>
-                </div>
-              </div>
-
-              <!-- Client Specific Fields -->
-              <div id="clientFieldsContainer" class="hidden contents">
-                <input type="text" id="service" placeholder="Service / Product Name (e.g. ERP, EduBridger)" class="w-full h-11 px-3.5 border border-slate-200 rounded-xl text-sm bg-slate-50 focus:bg-white focus:border-blue-600 outline-none transition">
-                <input type="text" id="gstid" placeholder="Client GSTIN / Tax ID (Optional)" class="w-full h-11 px-3.5 border border-slate-200 rounded-xl text-sm bg-slate-50 focus:bg-white focus:border-blue-600 outline-none transition">
-                <textarea id="address" placeholder="Client Full Address (Optional)" rows="2" class="w-full p-3 border border-slate-200 rounded-xl text-sm bg-slate-50 focus:bg-white focus:border-blue-600 outline-none transition resize-y"></textarea>
-                <input type="text" id="notes" placeholder="Notes / Website URL / References (Optional)" class="w-full h-11 px-3.5 border border-slate-200 rounded-xl text-sm bg-slate-50 focus:bg-white focus:border-blue-600 outline-none transition">
-                <div class="flex flex-col gap-1">
-                  <label class="text-[10px] font-bold text-slate-500 uppercase">Service Started Date</label>
-                  <input type="date" id="startDateClient" class="w-full h-11 px-3 border border-slate-200 rounded-xl text-sm bg-slate-50 focus:bg-white focus:border-blue-600 outline-none transition">
-                </div>
-              </div>
-
-              <!-- Expense Specific Fields -->
-              <div id="expenseFieldsContainer" class="hidden col-span-full">
-                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
-                  <div class="flex flex-col gap-1">
-                    <label class="text-[10px] font-bold text-slate-500 uppercase">Expense Date</label>
-                    <input type="date" id="expenseDateInput" class="w-full h-11 px-3 border border-slate-200 rounded-xl text-sm bg-slate-50 focus:bg-white focus:border-blue-600 outline-none transition">
-                  </div>
-                  <div class="flex flex-col gap-1">
-                    <label class="text-[10px] font-bold text-slate-500 uppercase">Expense Name / Category</label>
-                    <input type="text" id="expenseNameInput" placeholder="e.g. Office Rent, Software License" class="w-full h-11 px-3.5 border border-slate-200 rounded-xl text-sm bg-slate-50 focus:bg-white focus:border-blue-600 outline-none transition">
-                  </div>
-                  <div class="flex flex-col gap-1">
-                    <label class="text-[10px] font-bold text-slate-500 uppercase">Amount (₹)</label>
-                    <input type="number" step="0.01" id="expenseAmountInput" placeholder="0.00" class="w-full h-11 px-3.5 border border-slate-200 rounded-xl text-sm bg-slate-50 focus:bg-white focus:border-blue-600 outline-none transition">
-                  </div>
-                  <div class="flex flex-col gap-1">
-                    <label class="text-[10px] font-bold text-slate-500 uppercase">Attach Reference Link/Note</label>
-                    <input type="text" id="expenseRefInput" placeholder="Invoice # or Note URL" class="w-full h-11 px-3.5 border border-slate-200 rounded-xl text-sm bg-slate-50 focus:bg-white focus:border-blue-600 outline-none transition">
-                  </div>
-                </div>
-              </div>
-
-              <!-- Notes Specific Fields -->
-              <div id="notesFieldsContainer" class="hidden col-span-full">
-                <div class="flex flex-col gap-1 mb-3">
-                  <label class="text-[10px] font-bold text-slate-500 uppercase">Note Heading</label>
-                  <input type="text" id="noteTitleInput" placeholder="Heading / Subject" class="w-full h-11 px-3.5 border border-slate-200 rounded-xl text-sm bg-slate-50 focus:bg-white focus:border-blue-600 outline-none transition">
-                </div>
-                <div class="flex flex-col gap-1 mb-3">
-                  <label class="text-[10px] font-bold text-slate-500 uppercase">Note Description</label>
-                  <textarea id="noteDescInput" placeholder="Detailed note content, key points, URLs, or reminders..." rows="4" class="w-full p-3 border border-slate-200 rounded-xl text-sm bg-slate-50 focus:bg-white focus:border-blue-600 outline-none transition resize-y"></textarea>
-                </div>
-              </div>
-
-              <button type="submit" class="col-span-full h-11 bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-bold rounded-xl text-sm transition mt-2 cursor-pointer shadow-sm" id="saveBtnText">Save Lead</button>
-            </div>
-          </form>
         </div>
       </div>
 
@@ -540,6 +369,254 @@
         </div>
       </div>
     </main>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- ADD / EDIT RECORD & CONFIRMATION DRAWER (Bottom Sheet / Slide Drawer) -->
+  <!-- ===================================================================== -->
+  <div id="entryDrawerBackdrop" onclick="closeEntryDrawer()" class="backdrop fixed inset-0 bg-slate-900/60 backdrop-blur-[2px] opacity-0 invisible z-50"></div>
+
+  <div id="entryDrawerSheet" class="bottom-sheet fixed bottom-0 left-0 right-0 md:inset-x-auto md:right-0 md:top-0 md:bottom-0 md:w-full md:max-w-lg bg-white rounded-t-3xl md:rounded-t-none md:rounded-l-3xl translate-y-full md:translate-y-0 md:translate-x-full z-50 max-h-[92vh] md:max-h-screen flex flex-col shadow-2xl border-t md:border-t-0 md:border-l border-slate-200">
+
+    <!-- Drawer Drag Handle (Mobile) & Header -->
+    <div class="px-5 pt-3 pb-3.5 border-b border-slate-100 shrink-0 bg-white rounded-t-3xl md:rounded-tl-3xl">
+      <div class="w-10 h-1 bg-slate-300 rounded-full mx-auto mb-3 md:hidden cursor-pointer" onclick="closeEntryDrawer()"></div>
+      <div class="flex items-center justify-between gap-3">
+        <div>
+          <span id="drawerBadgeLabel" class="inline-block text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-md bg-blue-50 text-blue-600 mb-1">New Entry</span>
+          <h3 class="text-base font-extrabold text-slate-900" id="drawerHeadingTitle">Add New Lead</h3>
+        </div>
+        <button type="button" onclick="closeEntryDrawer()" aria-label="Close Drawer" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center font-bold text-lg cursor-pointer transition">×</button>
+      </div>
+    </div>
+
+    <!-- Scrollable Drawer Body -->
+    <div class="p-5 overflow-y-auto flex-1">
+
+      <!-- VIEW 1: ENTRY FORM -->
+      <div id="drawerFormView">
+        <form id="entryForm" onsubmit="handleFormSubmit(event)" class="space-y-3.5">
+          <input type="hidden" id="editRecordId" value="">
+
+          <!-- Lead & Client Shared Fields -->
+          <div id="leadClientFormContainer" class="space-y-3.5">
+            <div class="flex flex-col gap-1">
+              <label class="text-[10px] font-bold text-slate-500 uppercase">Client / Lead Name</label>
+              <input type="text" id="name" placeholder="e.g. Rahul Menon" class="w-full h-11 px-3.5 border border-slate-200 rounded-xl text-sm bg-slate-50 focus:bg-white focus:border-blue-600 outline-none transition">
+            </div>
+
+            <!-- Phone with Auto-Populated Country Code -->
+            <div class="flex flex-col gap-1">
+              <label class="text-[10px] font-bold text-slate-500 uppercase">Phone Number (Country Code Auto-Filled)</label>
+              <div class="flex gap-2">
+                <select id="countryCode" onchange="applyCountryCodeToPhone()" aria-label="Country Code" class="w-28 h-11 px-2.5 border border-slate-200 rounded-xl text-xs font-bold bg-slate-100 text-slate-800 focus:bg-white focus:border-blue-600 outline-none transition shrink-0">
+                  <option value="+91" selected>🇮🇳 +91</option>
+                  <option value="+968">🇴🇲 +968</option>
+                  <option value="+971">🇦🇪 +971</option>
+                  <option value="+966">🇸🇦 +966</option>
+                  <option value="+974">🇶🇦 +974</option>
+                  <option value="+973">🇧🇭 +973</option>
+                  <option value="+965">🇰🇼 +965</option>
+                  <option value="+1">🇺🇸 +1</option>
+                  <option value="+44">🇬🇧 +44</option>
+                </select>
+                <input type="tel" id="phone" placeholder="+91 9876543210" class="w-full h-11 px-3.5 border border-slate-200 rounded-xl text-sm bg-slate-50 focus:bg-white focus:border-blue-600 outline-none transition">
+              </div>
+            </div>
+          </div>
+
+          <!-- Lead Specific Fields -->
+          <div id="leadFieldsContainer" class="space-y-3.5">
+            <!-- Business Type Dropdown + Inline Create Option -->
+            <div class="flex flex-col gap-1">
+              <div class="flex items-center justify-between">
+                <label class="text-[10px] font-bold text-slate-500 uppercase">Business Type</label>
+                <button type="button" onclick="toggleNewBusinessTypeBox()" class="text-[11px] font-bold text-blue-600 hover:text-blue-800 cursor-pointer">+ New Type</button>
+              </div>
+              <select id="businessType" class="w-full h-11 px-3 border border-slate-200 rounded-xl text-sm bg-slate-50 focus:bg-white focus:border-blue-600 outline-none transition font-medium text-slate-800">
+                <option value="">Select Business Type...</option>
+              </select>
+
+              <!-- Inline Quick-Create Business Type Box -->
+              <div id="newBusinessTypeInlineBox" class="hidden mt-1.5 flex gap-1.5">
+                <input type="text" id="newBusinessTypeInlineInput" placeholder="e.g. Pharmacy, Salon, Hardware..." class="w-full h-10 px-3 border border-blue-300 rounded-xl text-xs bg-blue-50/40 focus:bg-white focus:border-blue-600 outline-none transition">
+                <button type="button" onclick="createBusinessTypeFromInline()" class="h-10 px-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold shrink-0 cursor-pointer transition">Add</button>
+              </div>
+            </div>
+
+            <!-- Service Category Dropdown + Inline Create Option -->
+            <div class="flex flex-col gap-1">
+              <div class="flex items-center justify-between">
+                <label class="text-[10px] font-bold text-slate-500 uppercase">Service Category</label>
+                <button type="button" onclick="toggleNewCategoryBox()" class="text-[11px] font-bold text-blue-600 hover:text-blue-800 cursor-pointer">+ New Category</button>
+              </div>
+              <select id="serviceCategory" class="w-full h-11 px-3 border border-slate-200 rounded-xl text-sm bg-slate-50 focus:bg-white focus:border-blue-600 outline-none transition font-medium text-slate-800">
+                <option value="">Select Service Category...</option>
+              </select>
+
+              <!-- Inline Quick-Create Service Category Box -->
+              <div id="newCategoryInlineBox" class="hidden mt-1.5 flex gap-1.5">
+                <input type="text" id="newCategoryInlineInput" placeholder="New category name (e.g. POS)..." class="w-full h-10 px-3 border border-blue-300 rounded-xl text-xs bg-blue-50/40 focus:bg-white focus:border-blue-600 outline-none transition">
+                <button type="button" onclick="createServiceCategoryFromInline()" class="h-10 px-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold shrink-0 cursor-pointer transition">Add</button>
+              </div>
+            </div>
+
+            <!-- Optional Client City / Area -->
+            <div class="flex flex-col gap-1">
+              <label class="text-[10px] font-bold text-slate-500 uppercase">Client City / Area (Optional)</label>
+              <input type="text" id="cityArea" placeholder="e.g. Tirur, Kochi, Muscat" class="w-full h-11 px-3.5 border border-slate-200 rounded-xl text-sm bg-slate-50 focus:bg-white focus:border-blue-600 outline-none transition">
+            </div>
+
+            <!-- Google Maps Location (Auto-Detect GPS or Paste URL) -->
+            <div class="flex flex-col gap-1">
+              <div class="flex items-center justify-between">
+                <label class="text-[10px] font-bold text-slate-500 uppercase">Google Maps Location (Optional)</label>
+                <button type="button" id="detectLocationBtn" onclick="detectCurrentLocation()" class="text-[11px] font-bold text-blue-600 hover:text-blue-800 flex items-center gap-1 cursor-pointer">
+                  <span>📍 Auto-Detect GPS</span>
+                </button>
+              </div>
+              <div class="flex gap-1.5">
+                <input type="url" id="mapLocation" placeholder="Paste Google Maps URL or auto-detect" class="w-full h-11 px-3.5 border border-slate-200 rounded-xl text-sm bg-slate-50 focus:bg-white focus:border-blue-600 outline-none transition">
+                <button type="button" onclick="previewMapUrl()" title="Open Location" class="h-11 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold shrink-0 cursor-pointer transition">Test</button>
+              </div>
+              <span id="locationStatusMsg" class="text-[10px] text-slate-400">Paste a Google Maps link or tap Auto-Detect GPS.</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="flex flex-col gap-1">
+                <label class="text-[10px] font-bold text-slate-500 uppercase">Email (Optional)</label>
+                <input type="email" id="email" placeholder="client@example.com" class="w-full h-11 px-3.5 border border-slate-200 rounded-xl text-sm bg-slate-50 focus:bg-white focus:border-blue-600 outline-none transition">
+              </div>
+
+              <div class="flex flex-col gap-1">
+                <label class="text-[10px] font-bold text-slate-500 uppercase">Lead Source</label>
+                <input type="text" id="source" placeholder="e.g. Meta Ads, Referral" class="w-full h-11 px-3.5 border border-slate-200 rounded-xl text-sm bg-slate-50 focus:bg-white focus:border-blue-600 outline-none transition">
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="flex flex-col gap-1">
+                <label class="text-[10px] font-bold text-slate-500 uppercase">Assigned To</label>
+                <select id="assignedTo" class="w-full h-11 px-3 border border-slate-200 rounded-xl text-sm bg-slate-50 focus:bg-white focus:border-blue-600 outline-none transition">
+                  <option value="">Unassigned</option>
+                  <option value="John Doe">John Doe</option>
+                  <option value="Jane Smith">Jane Smith</option>
+                  <option value="Alex Johnson">Alex Johnson</option>
+                  <option value="Sarah Williams">Sarah Williams</option>
+                  <option value="Mike Brown">Mike Brown</option>
+                </select>
+              </div>
+
+              <div class="flex flex-col gap-1">
+                <label class="text-[10px] font-bold text-slate-500 uppercase">Pipeline Stage</label>
+                <select id="status" class="w-full h-11 px-3 border border-slate-200 rounded-xl text-sm bg-slate-50 focus:bg-white focus:border-blue-600 outline-none transition">
+                  <option value="Connected">Connected</option>
+                  <option value="Demo Completed">Demo Completed</option>
+                  <option value="Quotation Sent">Quotation Sent</option>
+                  <option value="Confirmed" selected>Confirmed</option>
+                  <option value="Completed">Completed</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- Client Specific Fields -->
+          <div id="clientFieldsContainer" class="hidden space-y-3.5">
+            <div class="flex flex-col gap-1">
+              <label class="text-[10px] font-bold text-slate-500 uppercase">Service / Product Name</label>
+              <input type="text" id="service" placeholder="e.g. ERP, EduBridger" class="w-full h-11 px-3.5 border border-slate-200 rounded-xl text-sm bg-slate-50 focus:bg-white focus:border-blue-600 outline-none transition">
+            </div>
+            <div class="flex flex-col gap-1">
+              <label class="text-[10px] font-bold text-slate-500 uppercase">Client GSTIN / Tax ID (Optional)</label>
+              <input type="text" id="gstid" placeholder="GSTIN / Tax Number" class="w-full h-11 px-3.5 border border-slate-200 rounded-xl text-sm bg-slate-50 focus:bg-white focus:border-blue-600 outline-none transition">
+            </div>
+            <div class="flex flex-col gap-1">
+              <label class="text-[10px] font-bold text-slate-500 uppercase">Client Full Address (Optional)</label>
+              <textarea id="address" placeholder="Street, City, State, PIN" rows="2" class="w-full p-3 border border-slate-200 rounded-xl text-sm bg-slate-50 focus:bg-white focus:border-blue-600 outline-none transition resize-y"></textarea>
+            </div>
+            <div class="flex flex-col gap-1">
+              <label class="text-[10px] font-bold text-slate-500 uppercase">Notes / Website URL (Optional)</label>
+              <input type="text" id="notes" placeholder="Website or reference notes" class="w-full h-11 px-3.5 border border-slate-200 rounded-xl text-sm bg-slate-50 focus:bg-white focus:border-blue-600 outline-none transition">
+            </div>
+            <div class="flex flex-col gap-1">
+              <label class="text-[10px] font-bold text-slate-500 uppercase">Service Started Date</label>
+              <input type="date" id="startDateClient" class="w-full h-11 px-3 border border-slate-200 rounded-xl text-sm bg-slate-50 focus:bg-white focus:border-blue-600 outline-none transition">
+            </div>
+          </div>
+
+          <!-- Expense Specific Fields -->
+          <div id="expenseFieldsContainer" class="hidden space-y-3.5">
+            <div class="flex flex-col gap-1">
+              <label class="text-[10px] font-bold text-slate-500 uppercase">Expense Date</label>
+              <input type="date" id="expenseDateInput" class="w-full h-11 px-3 border border-slate-200 rounded-xl text-sm bg-slate-50 focus:bg-white focus:border-blue-600 outline-none transition">
+            </div>
+            <div class="flex flex-col gap-1">
+              <label class="text-[10px] font-bold text-slate-500 uppercase">Expense Name / Category</label>
+              <input type="text" id="expenseNameInput" placeholder="e.g. Office Rent, Software License" class="w-full h-11 px-3.5 border border-slate-200 rounded-xl text-sm bg-slate-50 focus:bg-white focus:border-blue-600 outline-none transition">
+            </div>
+            <div class="flex flex-col gap-1">
+              <label class="text-[10px] font-bold text-slate-500 uppercase">Amount (₹)</label>
+              <input type="number" step="0.01" id="expenseAmountInput" placeholder="0.00" class="w-full h-11 px-3.5 border border-slate-200 rounded-xl text-sm bg-slate-50 focus:bg-white focus:border-blue-600 outline-none transition">
+            </div>
+            <div class="flex flex-col gap-1">
+              <label class="text-[10px] font-bold text-slate-500 uppercase">Attach Reference Link/Note</label>
+              <input type="text" id="expenseRefInput" placeholder="Invoice # or Note URL" class="w-full h-11 px-3.5 border border-slate-200 rounded-xl text-sm bg-slate-50 focus:bg-white focus:border-blue-600 outline-none transition">
+            </div>
+          </div>
+
+          <!-- Notes Specific Fields -->
+          <div id="notesFieldsContainer" class="hidden space-y-3.5">
+            <div class="flex flex-col gap-1">
+              <label class="text-[10px] font-bold text-slate-500 uppercase">Note Heading</label>
+              <input type="text" id="noteTitleInput" placeholder="Heading / Subject" class="w-full h-11 px-3.5 border border-slate-200 rounded-xl text-sm bg-slate-50 focus:bg-white focus:border-blue-600 outline-none transition">
+            </div>
+            <div class="flex flex-col gap-1">
+              <label class="text-[10px] font-bold text-slate-500 uppercase">Note Description</label>
+              <textarea id="noteDescInput" placeholder="Detailed note content, key points, URLs, or reminders..." rows="5" class="w-full p-3 border border-slate-200 rounded-xl text-sm bg-slate-50 focus:bg-white focus:border-blue-600 outline-none transition resize-y"></textarea>
+            </div>
+          </div>
+
+          <div class="flex gap-2 pt-3 sticky bottom-0 bg-white pb-1">
+            <button type="button" onclick="closeEntryDrawer()" class="flex-1 h-11 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl text-xs transition cursor-pointer">Cancel</button>
+            <button type="submit" id="saveBtnText" class="flex-[2] h-11 bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-bold rounded-xl text-sm transition cursor-pointer shadow-sm">Save Lead</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- VIEW 2: SAVED CONFIRMATION SUMMARY IN DRAWER -->
+      <div id="drawerConfirmationView" class="hidden space-y-5 py-2">
+        <div class="text-center pt-2">
+          <div class="w-14 h-14 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto mb-3 shadow-inner">
+            <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path>
+            </svg>
+          </div>
+          <h4 class="text-lg font-black text-slate-900" id="confirmHeadline">Lead Saved Successfully!</h4>
+          <p class="text-xs text-slate-500 mt-1" id="confirmSubtext">The lead has been added to your Pipeline.</p>
+        </div>
+
+        <!-- Saved Record Details Summary Card -->
+        <div id="confirmDetailsCard" class="bg-slate-50 border border-slate-200/90 rounded-2xl p-4 space-y-2.5 text-xs">
+          <!-- Populated dynamically on save -->
+        </div>
+
+        <!-- Quick Follow-Up Actions (WhatsApp / Call / Maps when phone/map exists) -->
+        <div id="confirmQuickActions" class="grid grid-cols-3 gap-2 hidden">
+          <!-- Populated dynamically -->
+        </div>
+
+        <!-- Bottom Drawer Actions -->
+        <div class="flex flex-col sm:flex-row gap-2.5 pt-2">
+          <button type="button" onclick="startAnotherEntryInDrawer()" id="confirmAddAnotherBtn" class="flex-1 h-11 bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold rounded-xl text-xs transition cursor-pointer border border-blue-200">
+            + Add Another Lead
+          </button>
+          <button type="button" onclick="closeEntryDrawer()" class="flex-1 h-11 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-xl text-xs transition cursor-pointer shadow-sm">
+            Done
+          </button>
+        </div>
+      </div>
+
+    </div>
   </div>
 
   <!-- MOBILE FILTER BOTTOM SHEET DRAWER & BACKDROP -->
@@ -755,7 +832,6 @@
       'Service Provider'
     ];
 
-    // Load cached or default service categories
     let serviceCategories = (() => {
       try {
         const cached = JSON.parse(localStorage.getItem('pipeline_service_categories') || 'null');
@@ -765,7 +841,6 @@
       }
     })();
 
-    // Load cached or default business types
     let businessTypes = (() => {
       try {
         const cached = JSON.parse(localStorage.getItem('pipeline_business_types') || 'null');
@@ -800,11 +875,176 @@
       return String(str).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
     }
 
+    // =========================================================================
+    // ADD / EDIT & CONFIRMATION DRAWER CONTROLS
+    // =========================================================================
+    function showEntryDrawerShell() {
+      const sheet = document.getElementById('entryDrawerSheet');
+      const backdrop = document.getElementById('entryDrawerBackdrop');
+
+      sheet.classList.remove('translate-y-full', 'md:translate-x-full');
+      backdrop.classList.remove('opacity-0', 'invisible');
+      backdrop.classList.add('opacity-100', 'visible');
+      document.body.style.overflow = 'hidden';
+    }
+
+    window.openEntryDrawer = function(isEdit = false) {
+      if (!isEdit) {
+        resetEntryFormFields();
+        updateFormFieldsForTab(currentTab);
+      }
+
+      document.getElementById('drawerFormView').classList.remove('hidden');
+      document.getElementById('drawerConfirmationView').classList.add('hidden');
+
+      if (!isEdit && (currentTab === 'leads' || currentTab === 'clients')) {
+        applyCountryCodeToPhone();
+      }
+
+      showEntryDrawerShell();
+
+      // Focus first input smoothly after drawer slides in
+      setTimeout(() => {
+        if (currentTab === 'leads' || currentTab === 'clients') {
+          document.getElementById('name')?.focus();
+        } else if (currentTab === 'expenses') {
+          document.getElementById('expenseNameInput')?.focus();
+        } else if (currentTab === 'notes') {
+          document.getElementById('noteTitleInput')?.focus();
+        }
+      }, 280);
+    };
+
+    window.closeEntryDrawer = function() {
+      const sheet = document.getElementById('entryDrawerSheet');
+      const backdrop = document.getElementById('entryDrawerBackdrop');
+
+      sheet.classList.add('translate-y-full', 'md:translate-x-full');
+      backdrop.classList.add('opacity-0', 'invisible');
+      backdrop.classList.remove('opacity-100', 'visible');
+      document.body.style.overflow = '';
+
+      setTimeout(() => {
+        resetEntryFormFields();
+        updateFormFieldsForTab(currentTab);
+        document.getElementById('drawerFormView').classList.remove('hidden');
+        document.getElementById('drawerConfirmationView').classList.add('hidden');
+      }, 280);
+    };
+
+    window.startAnotherEntryInDrawer = function() {
+      resetEntryFormFields();
+      updateFormFieldsForTab(currentTab);
+      document.getElementById('drawerConfirmationView').classList.add('hidden');
+      document.getElementById('drawerFormView').classList.remove('hidden');
+      if (currentTab === 'leads' || currentTab === 'clients') {
+        applyCountryCodeToPhone();
+        document.getElementById('name')?.focus();
+      }
+    };
+
+    function resetEntryFormFields() {
+      document.getElementById('entryForm').reset();
+      document.getElementById('editRecordId').value = '';
+      document.getElementById('newBusinessTypeInlineBox').classList.add('hidden');
+      document.getElementById('newBusinessTypeInlineInput').value = '';
+      document.getElementById('newCategoryInlineBox').classList.add('hidden');
+      document.getElementById('newCategoryInlineInput').value = '';
+      document.getElementById('locationStatusMsg').textContent = "Paste a Google Maps link or tap Auto-Detect GPS.";
+      document.getElementById('locationStatusMsg').className = "text-[10px] text-slate-400";
+    }
+
+    function showConfirmationInDrawer(tab, docData, isUpdate) {
+      const badgeEl = document.getElementById('drawerBadgeLabel');
+      const titleEl = document.getElementById('drawerHeadingTitle');
+      const headlineEl = document.getElementById('confirmHeadline');
+      const subtextEl = document.getElementById('confirmSubtext');
+      const detailsCard = document.getElementById('confirmDetailsCard');
+      const quickActions = document.getElementById('confirmQuickActions');
+      const addAnotherBtn = document.getElementById('confirmAddAnotherBtn');
+
+      badgeEl.textContent = isUpdate ? 'Updated' : 'Confirmed';
+      badgeEl.className = "inline-block text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 mb-1";
+
+      const labels = {
+        leads: { title: 'Lead Confirmation', singular: 'Lead' },
+        clients: { title: 'Client Confirmation', singular: 'Client' },
+        expenses: { title: 'Expense Confirmation', singular: 'Expense' },
+        notes: { title: 'Note Confirmation', singular: 'Note' }
+      };
+      const meta = labels[tab] || { title: 'Confirmation', singular: 'Record' };
+
+      titleEl.textContent = meta.title;
+      headlineEl.textContent = isUpdate ? `${meta.singular} Updated Successfully!` : `${meta.singular} Added Successfully!`;
+      subtextEl.textContent = isUpdate
+        ? `Your changes have been saved to Pipeline.`
+        : `The new ${meta.singular.toLowerCase()} is now live in your directory.`;
+      addAnotherBtn.textContent = `+ Add Another ${meta.singular}`;
+
+      // Build clean key-value rows
+      const rows = [];
+      if (tab === 'leads') {
+        rows.push(['Name', docData.name || 'Unnamed Lead']);
+        if (docData.phone) rows.push(['Phone', docData.phone]);
+        if (docData.businessType) rows.push(['Business Type', docData.businessType]);
+        if (docData.serviceExpected) rows.push(['Service', docData.serviceExpected]);
+        if (docData.cityArea) rows.push(['City / Area', docData.cityArea]);
+        if (docData.assignedTo) rows.push(['Assigned To', docData.assignedTo]);
+        if (docData.status) rows.push(['Pipeline Stage', docData.status]);
+        if (docData.source) rows.push(['Source', docData.source]);
+      } else if (tab === 'clients') {
+        rows.push(['Client Name', docData.name || 'Unnamed Client']);
+        if (docData.phone) rows.push(['Phone', docData.phone]);
+        if (docData.service) rows.push(['Service', docData.service]);
+        if (docData.gstid) rows.push(['GSTIN', docData.gstid]);
+        if (docData.startDateClient) rows.push(['Start Date', docData.startDateClient]);
+      } else if (tab === 'expenses') {
+        rows.push(['Expense', docData.expenseName || 'Expense']);
+        rows.push(['Amount', `₹ ${(docData.amount || 0).toLocaleString('en-IN')}`]);
+        if (docData.expenseDate) rows.push(['Date', docData.expenseDate]);
+      } else if (tab === 'notes') {
+        rows.push(['Heading', docData.title || 'Untitled Note']);
+        if (docData.description) rows.push(['Details', docData.description]);
+      }
+
+      detailsCard.innerHTML = rows.map(([label, val]) => `
+        <div class="flex items-start justify-between gap-3 py-1 border-b border-slate-200/60 last:border-b-0">
+          <span class="text-slate-400 font-semibold shrink-0">${escapeHtml(label)}</span>
+          <span class="text-slate-900 font-bold text-right break-words">${escapeHtml(val)}</span>
+        </div>
+      `).join('');
+
+      // Quick follow-up buttons for Leads / Clients
+      quickActions.innerHTML = '';
+      quickActions.classList.add('hidden');
+      if (tab === 'leads' || tab === 'clients') {
+        const phoneDigits = docData.phone ? docData.phone.replace(/[^0-9]/g, '') : '';
+        const mapsUrl = getGoogleMapsUrl(docData.mapLocation);
+        const actionButtons = [];
+
+        if (phoneDigits) {
+          actionButtons.push(`<a href="https://wa.me/${phoneDigits}" target="_blank" rel="noopener noreferrer" class="h-10 bg-emerald-500 hover:bg-emerald-600 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1 transition">WhatsApp</a>`);
+          actionButtons.push(`<a href="tel:+${phoneDigits}" class="h-10 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1 transition">Call Now</a>`);
+        }
+        if (mapsUrl) {
+          actionButtons.push(`<a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" class="h-10 bg-amber-500 hover:bg-amber-600 text-slate-950 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1 transition">📍 Maps</a>`);
+        }
+
+        if (actionButtons.length > 0) {
+          quickActions.className = `grid grid-cols-${actionButtons.length} gap-2`;
+          quickActions.innerHTML = actionButtons.join('');
+        }
+      }
+
+      document.getElementById('drawerFormView').classList.add('hidden');
+      document.getElementById('drawerConfirmationView').classList.remove('hidden');
+      showEntryDrawerShell();
+    }
+
     // Sync & Render Business Types across Lead Form, Desktop Filter, Mobile Drawer & Settings
     function syncBusinessTypeUI(selectedValueToKeep = null) {
       localStorage.setItem('pipeline_business_types', JSON.stringify(businessTypes));
 
-      // 1. Lead Form Dropdown
       const formSelect = document.getElementById('businessType');
       const currentFormVal = selectedValueToKeep !== null ? selectedValueToKeep : formSelect.value;
       formSelect.innerHTML = `<option value="">Select Business Type...</option>` +
@@ -814,21 +1054,18 @@
       }
       formSelect.value = currentFormVal || '';
 
-      // 2. Desktop Filter Dropdown
       const deskSelect = document.getElementById('desktopBusinessTypeFilter');
       const currentDeskVal = activeFilters.businessType || deskSelect.value || 'all';
       deskSelect.innerHTML = `<option value="all">All Types</option><option value="Not Assigned">Not Assigned</option>` +
         businessTypes.map(bt => `<option value="${escapeHtml(bt)}">${escapeHtml(bt)}</option>`).join('');
       deskSelect.value = currentDeskVal;
 
-      // 3. Mobile Drawer Filter Dropdown
       const mobSelect = document.getElementById('drawerBusinessType');
       const currentMobVal = activeFilters.businessType || mobSelect.value || 'all';
       mobSelect.innerHTML = `<option value="all">All Business Types</option><option value="Not Assigned">Not Assigned</option>` +
         businessTypes.map(bt => `<option value="${escapeHtml(bt)}">${escapeHtml(bt)}</option>`).join('');
       mobSelect.value = currentMobVal;
 
-      // 4. Settings Pills List
       const listContainer = document.getElementById('businessTypesList');
       if (listContainer) {
         listContainer.innerHTML = businessTypes.map(bt => {
@@ -912,7 +1149,6 @@
       await persistBusinessTypes();
     };
 
-    // Listen to Firestore settings/businessTypes for real-time sync
     onSnapshot(doc(db, 'settings', 'businessTypes'), (snap) => {
       if (snap.exists() && Array.isArray(snap.data().types)) {
         const merged = [...DEFAULT_BUSINESS_TYPES];
@@ -1279,81 +1515,82 @@
       document.getElementById('desktopViewTitle').textContent = titles[tab] || 'Directory';
       document.getElementById('mobileHeaderSubtitle').textContent = titles[tab] || 'Pipeline';
 
-      document.getElementById('formCardModule').style.display = (tab === 'settings' || tab === 'usage') ? 'none' : 'block';
-      document.getElementById('directoryControls').style.display = (tab === 'settings' || tab === 'usage') ? 'none' : 'block';
+      const isRecordTab = (tab !== 'settings' && tab !== 'usage');
+      document.getElementById('formCardModule').style.display = isRecordTab ? '' : 'none';
+      document.getElementById('desktopAddBtn').style.display = isRecordTab ? 'flex' : 'none';
+      document.getElementById('directoryControls').style.display = isRecordTab ? 'block' : 'none';
       document.getElementById('desktopBusinessTypeFilterContainer').style.display = (tab === 'leads') ? 'block' : 'none';
       document.getElementById('desktopServiceFilterContainer').style.display = (tab === 'leads') ? 'block' : 'none';
       document.getElementById('desktopAssigneeFilterContainer').style.display = (tab === 'leads') ? 'block' : 'none';
-      document.getElementById('cardsContainer').style.display = (tab === 'settings' || tab === 'usage') ? 'none' : 'grid';
+      document.getElementById('cardsContainer').style.display = isRecordTab ? 'grid' : 'none';
       document.getElementById('expenseSummaryCard').style.display = (tab === 'expenses') ? 'flex' : 'none';
       document.getElementById('settingsContainer').style.display = (tab === 'settings') ? 'block' : 'none';
       document.getElementById('usageTrackerContainer').style.display = (tab === 'usage') ? 'block' : 'none';
 
       updateFormFieldsForTab(tab);
-      closeForm();
+      closeEntryDrawer();
       renderCurrentView();
     };
 
     function updateFormFieldsForTab(tab) {
       const formTitle = document.getElementById('formCardTitle');
+      const formSubtitle = document.getElementById('formCardSubtitle');
       const toggleBtn = document.getElementById('toggleBtn');
+      const desktopAddBtn = document.getElementById('desktopAddBtn');
       const saveBtn = document.getElementById('saveBtnText');
+      const drawerBadge = document.getElementById('drawerBadgeLabel');
+      const drawerHeading = document.getElementById('drawerHeadingTitle');
 
-      document.getElementById('leadClientFormContainer').style.display = (tab === 'leads' || tab === 'clients') ? 'contents' : 'none';
-      document.getElementById('leadFieldsContainer').style.display = (tab === 'leads') ? 'contents' : 'none';
-      document.getElementById('clientFieldsContainer').style.display = (tab === 'clients') ? 'contents' : 'none';
+      drawerBadge.className = "inline-block text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-md bg-blue-50 text-blue-600 mb-1";
+      drawerBadge.textContent = "New Entry";
+
+      document.getElementById('leadClientFormContainer').style.display = (tab === 'leads' || tab === 'clients') ? 'block' : 'none';
+      document.getElementById('leadFieldsContainer').style.display = (tab === 'leads') ? 'block' : 'none';
+      document.getElementById('clientFieldsContainer').style.display = (tab === 'clients') ? 'block' : 'none';
       document.getElementById('expenseFieldsContainer').style.display = (tab === 'expenses') ? 'block' : 'none';
       document.getElementById('notesFieldsContainer').style.display = (tab === 'notes') ? 'block' : 'none';
 
       if (tab === 'leads') {
         formTitle.textContent = "New Lead Entry";
+        formSubtitle.textContent = "Tap to open drawer & add a lead";
         toggleBtn.textContent = "+ Add Lead";
+        desktopAddBtn.innerHTML = "<span>+ Add Lead</span>";
+        drawerHeading.textContent = "Add New Lead";
         saveBtn.textContent = "Save Lead";
       } else if (tab === 'clients') {
         formTitle.textContent = "New Client Entry";
+        formSubtitle.textContent = "Tap to open drawer & add a client";
         toggleBtn.textContent = "+ Add Client";
+        desktopAddBtn.innerHTML = "<span>+ Add Client</span>";
+        drawerHeading.textContent = "Add New Client";
         saveBtn.textContent = "Save Client";
       } else if (tab === 'expenses') {
         formTitle.textContent = "New Expense Record";
+        formSubtitle.textContent = "Tap to open drawer & log an expense";
         toggleBtn.textContent = "+ Add Expense";
+        desktopAddBtn.innerHTML = "<span>+ Add Expense</span>";
+        drawerHeading.textContent = "Add New Expense";
         saveBtn.textContent = "Save Expense";
       } else if (tab === 'notes') {
         formTitle.textContent = "New Note Entry";
+        formSubtitle.textContent = "Tap to open drawer & write a note";
         toggleBtn.textContent = "+ Add Note";
+        desktopAddBtn.innerHTML = "<span>+ Add Note</span>";
+        drawerHeading.textContent = "Add New Note";
         saveBtn.textContent = "Save Note";
       }
     }
-
-    window.toggleForm = function() {
-      const drawer = document.getElementById('formDrawer');
-      const isOpening = drawer.classList.contains('hidden');
-      drawer.classList.toggle('hidden');
-
-      if (!isOpening) {
-        closeForm();
-      } else if ((currentTab === 'leads' || currentTab === 'clients') && !document.getElementById('editRecordId').value) {
-        applyCountryCodeToPhone();
-      }
-    };
-
-    window.closeForm = function() {
-      document.getElementById('formDrawer').classList.add('hidden');
-      document.getElementById('entryForm').reset();
-      document.getElementById('editRecordId').value = '';
-      document.getElementById('newBusinessTypeInlineBox').classList.add('hidden');
-      document.getElementById('newBusinessTypeInlineInput').value = '';
-      document.getElementById('newCategoryInlineBox').classList.add('hidden');
-      document.getElementById('newCategoryInlineInput').value = '';
-      document.getElementById('locationStatusMsg').textContent = "Paste a Google Maps link or tap Auto-Detect GPS.";
-      document.getElementById('locationStatusMsg').className = "text-[10px] text-slate-400";
-      updateFormFieldsForTab(currentTab);
-    };
 
     window.editRecord = function(id) {
       const item = (dataState[currentTab] || []).find(i => i.id === id);
       if (!item) return;
 
+      resetEntryFormFields();
+      updateFormFieldsForTab(currentTab);
       document.getElementById('editRecordId').value = id;
+
+      document.getElementById('drawerBadgeLabel').textContent = "Edit Entry";
+      document.getElementById('drawerBadgeLabel').className = "inline-block text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 mb-1";
 
       if (currentTab === 'leads') {
         document.getElementById('name').value = item.name || '';
@@ -1374,7 +1611,7 @@
         document.getElementById('source').value = item.source || '';
         document.getElementById('assignedTo').value = item.assignedTo || '';
         document.getElementById('status').value = item.status || 'Confirmed';
-        document.getElementById('formCardTitle').textContent = "Edit Lead Details";
+        document.getElementById('drawerHeadingTitle').textContent = "Edit Lead Details";
         document.getElementById('saveBtnText').textContent = "Update Lead";
       } else if (currentTab === 'clients') {
         document.getElementById('name').value = item.name || '';
@@ -1384,26 +1621,31 @@
         document.getElementById('address').value = item.address || '';
         document.getElementById('notes').value = item.notes || '';
         document.getElementById('startDateClient').value = item.startDateClient || '';
-        document.getElementById('formCardTitle').textContent = "Edit Client Details";
+        document.getElementById('drawerHeadingTitle').textContent = "Edit Client Details";
         document.getElementById('saveBtnText').textContent = "Update Client";
       }
 
-      document.getElementById('formDrawer').classList.remove('hidden');
+      openEntryDrawer(true);
     };
 
     window.handleFormSubmit = async function(e) {
       e.preventDefault();
       const recordId = document.getElementById('editRecordId').value;
+      const isUpdate = Boolean(recordId);
+      const saveBtn = document.getElementById('saveBtnText');
+      const originalBtnLabel = saveBtn.textContent;
+
+      saveBtn.disabled = true;
+      saveBtn.textContent = "Saving...";
+
       let docData = {};
 
       if (currentTab === 'leads') {
-        // Save any pending inline business type if user typed it without clicking Add
         const pendingNewBiz = document.getElementById('newBusinessTypeInlineInput').value.trim();
         if (pendingNewBiz) {
           await addNewBusinessType(pendingNewBiz, true);
         }
 
-        // Save any pending inline service category if user typed it without clicking Add
         const pendingNewCat = document.getElementById('newCategoryInlineInput').value.trim();
         if (pendingNewCat) {
           await addNewServiceCategory(pendingNewCat, true);
@@ -1459,7 +1701,7 @@
       }
 
       try {
-        if (recordId) {
+        if (isUpdate) {
           await updateDoc(doc(db, currentTab, recordId), docData);
         } else {
           docData.createdAt = serverTimestamp();
@@ -1467,9 +1709,14 @@
         }
         usageMetrics.writes++;
         updateUsageStats();
-        closeForm();
+
+        // Display confirmation inside the drawer
+        showConfirmationInDrawer(currentTab, docData, isUpdate);
       } catch (err) {
         alert("Error saving document: " + err.message);
+      } finally {
+        saveBtn.disabled = false;
+        saveBtn.textContent = originalBtnLabel;
       }
     };
 
